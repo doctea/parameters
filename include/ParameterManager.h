@@ -150,6 +150,15 @@ class ParameterManager
             Debug_println("Finished auto_init_devices.");
         }
 
+        // allocated on first use, so consumers without i2c devices only pay for the pointer
+        I2CProbeTable *i2c_probe_table = nullptr;
+        I2CProbeTable *get_i2c_probe_table();
+        // register an app-owned DAC8574 so that it and its possible addresses are probed as CV outputs
+        void addI2COutputDevice(const char *label, TwoWire *wire, uint8_t address);
+        // caller must have started the bus; CVInput also registers the i2c ADCs from devices
+        void probe_i2c_devices(I2CProbeRole role);
+        uint8_t scan_i2c_bus(TwoWire *wire);
+
         FASTRUN FloatParameter *getParameterForName(const char *parameter_name) {
             // todo: turn into hashtable
             for (auto* param : *available_parameters) {
@@ -818,6 +827,7 @@ class ParameterManager
         volatile unsigned long time_of_last_param_update = 0;
 
         FASTRUN bool ready_for_next_update(unsigned int time_between_cv_input_updates = TIME_BETWEEN_CV_INPUT_UPDATES) {
+            // return true;
             return millis() - time_of_last_param_update > time_between_cv_input_updates;
         }
 
@@ -999,6 +1009,7 @@ class ParameterManager
             FloatParameter *awaiting_midi_learn = nullptr;
             uint8_t awaiting_midi_learn_slot = 0;
             uint32_t midi_learn_revision = 0;
+            void (*on_midi_learn_start)() = nullptr;
 
             bool is_midi_learn_active() const {
                 return awaiting_midi_learn != nullptr &&
@@ -1012,6 +1023,7 @@ class ParameterManager
                     return false;
                 if (awaiting_midi_learn == parameter && awaiting_midi_learn_slot == slot_number)
                     return true;
+                if (on_midi_learn_start) on_midi_learn_start();
                 stop_midi_learn();
                 awaiting_midi_learn = parameter;
                 awaiting_midi_learn_slot = slot_number;

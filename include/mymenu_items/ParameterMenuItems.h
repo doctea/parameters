@@ -332,6 +332,7 @@ class ParameterMapPercentageControl : public ParameterSlotControlMixins, public 
 
     public:
     ParameterMapPercentageControl(char *label, FloatParameter **parameter, int slot_number) :
+        ParameterSlotControlMixins(parameter, slot_number),
         DirectNumberControl<float> (
             label, 
             &((*parameter)->connections[slot_number].amount), 
@@ -339,11 +340,8 @@ class ParameterMapPercentageControl : public ParameterSlotControlMixins, public 
             -2.0f,
             2.0f,
             nullptr
-        ), ParameterSlotControlMixins(parameter, slot_number)
+        )
         {
-            // if ((*parameter)->connections[slot_number].parameter_input!=nullptr) {
-            //     this->default_fg = (*parameter)->connections[slot_number].parameter_input->colour;
-            // }
             this->default_fg = this->get_colour();
         }
 
@@ -527,6 +525,13 @@ class ParameterConnectionPolarityTypeSelectorControl :
     // One-character per-slot MIDI Learn control that goes into 'AWAITING MIDI INPUT' mode (with a popout overlay?) when selected.
     class ParameterModSlotMidiLearnControl : public ParameterSlotControlMixins, public MenuItem {
         bool last_rendered_active = false;
+        FloatParameter *learning_parameter = nullptr;
+
+        void cancel_learn() {
+            if (parameter_manager != nullptr && learning_parameter != nullptr)
+                parameter_manager->stop_midi_learn(learning_parameter, slot_number);
+            learning_parameter = nullptr;
+        }
 
     public:
         ParameterModSlotMidiLearnControl(const char *label, FloatParameter **parameter, byte slot_number)
@@ -549,14 +554,15 @@ class ParameterConnectionPolarityTypeSelectorControl :
         }
 
         virtual bool action_opened() override {
-            if (parameter_manager != nullptr && parameter != nullptr && *parameter != nullptr) {
-                if (is_active())
-                    parameter_manager->stop_midi_learn(*parameter, slot_number);
-                else
-                    parameter_manager->start_midi_learn(*parameter, slot_number);
-            }
-            return false;   // don't 'open' the menu item itself
+            if (parameter_manager == nullptr || parameter == nullptr ||
+                    !parameter_manager->start_midi_learn(*parameter, slot_number)) return false;
+            learning_parameter = *parameter;
+            return true;
         }
+
+        bool button_select() override { cancel_learn(); return true; }
+        bool button_back() override { cancel_learn(); return false; }
+        void on_hidden() override { cancel_learn(); }
 
         // todo: we might want to display some kind of fullscreen overlay kinda thing while
         // waiting for a MIDI learn candidate to be proposed

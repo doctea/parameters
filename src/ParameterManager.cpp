@@ -65,6 +65,40 @@ FLASHMEM ADCDeviceBase *ParameterManager::addADCDevice(ADCDeviceBase *device) {
     return device;
 }
 
+I2CProbeTable *ParameterManager::get_i2c_probe_table() {
+    if (this->i2c_probe_table == nullptr)
+        this->i2c_probe_table = new I2CProbeTable();
+    return this->i2c_probe_table;
+}
+
+void ParameterManager::addI2COutputDevice(const char *label, TwoWire *wire, uint8_t address) {
+    I2CProbeTable *table = this->get_i2c_probe_table();
+    table->add_configured(I2CProbeRole::CVOutput, wire, address, label);
+    table->add_candidates(I2CProbeRole::CVOutput, wire, I2C_ADDRESSES_DAC8574);
+}
+
+void ParameterManager::probe_i2c_devices(I2CProbeRole role) {
+    I2CProbeTable *table = this->get_i2c_probe_table();
+    if (role == I2CProbeRole::CVInput) {
+        uint8_t adc_number = 0;
+        for (auto* device : *devices) {
+            adc_number++;
+            TwoWire *wire = device->get_i2c_bus();
+            if (wire == nullptr)
+                continue;
+            char label[I2C_PROBE_LABEL_LENGTH];
+            snprintf(label, sizeof(label), "ADC%u", adc_number);
+            table->add_configured(I2CProbeRole::CVInput, wire, device->get_i2c_address(), label);
+            table->add_candidates(I2CProbeRole::CVInput, wire, device->get_i2c_possible_addresses());
+        }
+    }
+    table->probe(role);
+}
+
+uint8_t ParameterManager::scan_i2c_bus(TwoWire *wire) {
+    return this->get_i2c_probe_table()->scan_bus(wire);
+}
+
 FLASHMEM VoltageSourceBase *ParameterManager::addVoltageSource(VoltageSourceBase *voltage_source) {
     Debug_printf("ParameterManager#addVoltageSource(%p)\n", voltage_source);
     Serial_printf("ParameterManager#addVoltageSource(%p)\n", voltage_source);

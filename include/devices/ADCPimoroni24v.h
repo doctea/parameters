@@ -79,6 +79,10 @@ class ADCPimoroni24v : public ADCDeviceBase {
                 return nullptr;
         }
 
+        virtual TwoWire *get_i2c_bus() override { return _wire; }
+        virtual uint8_t get_i2c_address() override { return address; }
+        virtual I2CAddressRange get_i2c_possible_addresses() override { return I2C_ADDRESSES_ADS1X15; }
+
 };
 
 #endif
