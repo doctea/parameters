@@ -110,7 +110,10 @@ FLASHMEM MenuItemList *FloatParameter::makeControls() {
     bool FloatParameter::is_modulation_slot_active(int slot) {
         if (!is_valid_slot(slot)) return false;
 
-        return (this->connections[slot].parameter_input!=nullptr && abs(this->connections[slot].amount) >= MODULATION_THRESHOLD);
+        return (
+            this->connections[slot].parameter_input!=nullptr 
+            && fabsf(this->connections[slot].amount) >= MODULATION_THRESHOLD
+        );
     }
     // get the modulation amount to use
     float FloatParameter::get_modulation_value() {
@@ -161,7 +164,7 @@ FLASHMEM MenuItemList *FloatParameter::makeControls() {
                 // todo: check connection mode and use += or *= as appropriate
                 if (this->connections[i].operation_mode == MOD_SLOT_SUM) {
                     // Serial_printf("%s#get_modulation_value() summing by %f\n", this->label, (nml * this->connections[i].amount));
-                    modulation += nml * this->connections[i].amount;
+                    modulation += (nml * this->connections[i].amount);
                 } else if (this->connections[i].operation_mode == MOD_SLOT_MULT) {
                     // Serial_printf("%s#get_modulation_value() multiplying by %f\n", this->label, (nml * this->connections[i].amount));
                     modulation *= (nml * this->connections[i].amount);

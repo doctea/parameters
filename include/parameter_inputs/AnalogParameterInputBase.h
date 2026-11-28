@@ -84,15 +84,22 @@ class AnalogParameterInputBase : public ParameterInput {
       } else if (this->input_type==BIPOLAR && output_type==UNIPOLAR) {
         value = 0.5f + (value/2.0f);
       } else if (this->input_type==UNIPOLAR && output_type==BIPOLAR) {
-        value = -1.0 + (value * 2.0f);
+        value = -1.0f + (value * 2.0f);
         //value = -1.0 + (value); // * 2.0f; // todo: experiment with this, as currently i believe bipolar output values are twice what they should be
       }
 
       return value;
     }
 
+    // virtual bool is_significant_change(DataType currentValue, DataType lastValue) {
+    //   return abs(currentValue - this->lastValue) >= this->sensitivity;
+    // }
     virtual bool is_significant_change(DataType currentValue, DataType lastValue) {
-      return abs(currentValue - this->lastValue) >= this->sensitivity;
+        const auto difference = currentValue >= lastValue
+            ? currentValue - lastValue
+            : lastValue - currentValue;
+
+        return difference >= this->sensitivity;
     }
 
     virtual const char *getInputInfo() {
@@ -105,14 +112,14 @@ class AnalogParameterInputBase : public ParameterInput {
 
     virtual const char *getInputValue() override {
       static char fmt[20] = "          ";
-      snprintf(fmt, 20, "[%-3i%%]", (int)(this->currentValue*100.0));
+      snprintf(fmt, 20, "[%-3i%%]", (int)(this->currentValue*100.0f));
       return fmt;
     }
     
     virtual const char *getOutputValue() override {
       static char fmt[20] = "          ";
       //sprintf(fmt, "[%-3i%%]", (int)(this->get_normal_value((float)this->currentValue)*100.0));
-      snprintf(fmt, 20, "[%-3i%%]", (int)(this->get_normal_value_unipolar()*100.0));
+      snprintf(fmt, 20, "[%-3i%%]", (int)(this->get_normal_value_unipolar()*100.0f));
       return fmt;
     }
 

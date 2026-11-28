@@ -225,7 +225,7 @@ class FloatParameter : public BaseParameter {
             //Serial.printf("%s#get_slewed_value()\tnormal=%3.4f,\tlastOutputNormalValue=%3.4f,\tdiff=%3.4f,\tslew_rate=%3.4f\n", this->label, normal, lastOutputNormalValue, diff, slew_rate);
         }
 
-        if (abs(diff)>0.0)
+        if (fabsf(diff)>0.0)
             if (debug) Serial_println("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! diff is non-zero!");
 
         if (debug)
