@@ -200,6 +200,7 @@ void ParameterManager::process_calibration() {
                 if (started_page!=menu->get_selected_page())
                     quickjump->add_page(menu->get_selected_page());
             }
+            parameter_input->menu_page = menu->get_selected_page();
             //this->addParameterInputMenuItems(menu, parameter_input, label); //label_prefix);
             SubMenuItem *submenu = parameter_input->makeControls(label);
             if (submenu != nullptr) {

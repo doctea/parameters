@@ -1,5 +1,6 @@
 #pragma once
 
+#include "menuitems_selector.h"
 #include "ParameterTypes.h"
 
 template<class DataType=VALUE_TYPE>
@@ -97,5 +98,12 @@ class InputTypeSelectorControl : public SelectorControl<int_least16_t> {
 
         return flags.go_back_on_select;
     }
+
+    #if ENABLE_MENU_CONTEXT_HELP
+        virtual void describe_help(const MenuHelpContext &ctx, MenuHelpBuilder &help) override {
+            help.set_name(this->get_label());
+            help.set(HELP_PUSH, HELP_VERB_TOGGLE);
+        }
+    #endif
 
 };

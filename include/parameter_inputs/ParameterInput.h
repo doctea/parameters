@@ -46,6 +46,8 @@ class BaseParameterInput
 
     #ifdef ENABLE_SCREEN
       ParameterInputDisplay *parameter_input_display = nullptr;  // so that we can re-use the parameterinputdisplay for combined overview...
+      // the page holding this input's controls (shared by its group), for "Go to" jumps (menu_jump.h)
+      page_t *menu_page = nullptr;
     #endif
 
     const char *group_name = "General";

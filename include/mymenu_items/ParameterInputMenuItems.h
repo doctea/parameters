@@ -340,6 +340,14 @@ private:
         return true;
     }
 
+    // Select: go to the page of the highlighted input (opened) or the current one
+    virtual MenuJumpLink get_jump_link(bool opened) override {
+        BaseParameterInput *input = opened
+            ? this->get_parameter_for_index(this->selected_value_index)
+            : this->read_target_input(this->get_current_target_object());
+        return MenuJumpLink(input != nullptr ? input->menu_page : nullptr);
+    }
+
     virtual bool button_select() override {
         //Serial.printf("button_select with selected_value_index %i\n", selected_value_index);
         //Serial.printf("that is available_values[%i] of %i\n", selected_value_index, available_values[selected_value_index]);
