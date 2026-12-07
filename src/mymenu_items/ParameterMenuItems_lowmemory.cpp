@@ -11,14 +11,14 @@ lowmemory_controls_t lowmemory_controls;
 void create_low_memory_parameter_controls_actual() {
     // Value|Min|Max|Output top row
     if (lowmemory_controls.parameter_amount_controls==nullptr)
-        lowmemory_controls.parameter_amount_controls = new ParameterMenuItem("Amounts", &lowmemory_controls.parameter, false);
+        lowmemory_controls.parameter_amount_controls = new ParameterMenuItem("Amounts and range", &lowmemory_controls.parameter, false);
     menu->add(lowmemory_controls.parameter_amount_controls);
 
     // One row per modulation slot — separate top-level items for direct navigation
     for (uint_fast8_t i = 0; i < MAX_SLOT_CONNECTIONS; i++) {
         if (lowmemory_controls.slot_rows[i]==nullptr) {
             char slot_label[8];
-            snprintf(slot_label, sizeof(slot_label), "Slt%i", i + 1);
+            snprintf(slot_label, sizeof(slot_label), "Modulation Slot %i", i + 1);
             lowmemory_controls.slot_rows[i] = new ParameterModSlotRow(slot_label, &lowmemory_controls.parameter, i);
         }
         if (i > 0) lowmemory_controls.slot_rows[i - 1]->link_next(lowmemory_controls.slot_rows[i]);

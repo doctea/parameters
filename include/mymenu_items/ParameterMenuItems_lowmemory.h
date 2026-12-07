@@ -193,6 +193,14 @@ class ParameterMenuItemSelector : public SelectorControl<int_least16_t> { //publ
     virtual bool button_back() override {
         return BACK_EXIT;
     }
+
+    #if ENABLE_MENU_CONTEXT_HELP
+        virtual void describe_help(const MenuHelpContext &ctx, MenuHelpBuilder &help) override {
+            SelectorControl::describe_help(ctx, help);
+            help.set_context("Choose Parameter");
+        }
+    #endif
+
 };
 
 #include "ParameterInputMenuItems.h"

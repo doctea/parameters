@@ -176,6 +176,14 @@ class ParameterValueMenuItem : public DirectNumberControl<float> {
                 //if (this->debug)  { Serial.println(F("NumberControl after on_change_handler")); Serial_flush(); }
             }
         }
+
+    #if ENABLE_MENU_CONTEXT_HELP
+        virtual void describe_help(const MenuHelpContext &ctx, MenuHelpBuilder &help) override {
+            MenuItem::describe_help(ctx, help);
+
+            help.set_context("Set base value");
+        }
+    #endif
 };
 
 class ParameterOutputMenuItem : public ParameterValueMenuItem {
@@ -273,6 +281,18 @@ public:
         tft->setCursor(x, y + height);
         return tft->getCursorY();
     }
+
+    #if ENABLE_MENU_CONTEXT_HELP
+        // direct: turning changes the value live, push just closes (or does nothing).
+        // not direct: turning adjusts a pending value; push commits (Set = and close,
+        // Apply = stay open); Back closes without committing.
+        virtual void describe_help(const MenuHelpContext &ctx, MenuHelpBuilder &help) override {
+            MenuItem::describe_help(ctx, help);
+
+            help.set_context("Value+graph, value, graph");
+            help.set(HELP_PUSH, "Cycle");
+        }
+    #endif
 };
 
 #include "submenuitem_bar.h"
@@ -409,6 +429,18 @@ class ParameterMapPercentageControl : public ParameterSlotControlMixins, public 
         previously_switched_value = temp;
         return false; // indicate that the button press was not handled
     }
+
+    #if ENABLE_MENU_CONTEXT_HELP
+        // direct: turning changes the value live, push just closes (or does nothing).
+        // not direct: turning adjusts a pending value; push commits (Set = and close,
+        // Apply = stay open); Back closes without committing.
+        virtual void describe_help(const MenuHelpContext &ctx, MenuHelpBuilder &help) override {
+            DirectNumberControl::describe_help(ctx, help);
+
+            help.set_context("Set modulation depth");
+            help.set(HELP_SELECT, "-100%->0%->100%");
+        }
+    #endif
 
 };
 
@@ -574,6 +606,7 @@ class ParameterConnectionPolarityTypeSelectorControl :
 
         virtual bool wants_fullscreen_overlay_when_opened_in_bar() override { return false; }
     };
+
 #endif
 
 
@@ -724,6 +757,18 @@ public:
         set_sh_mode((SHMode)((int(get_sh_mode()) + 1) % int(SH_MODE_COUNT)));
         return true;
     }
+
+    #if ENABLE_MENU_CONTEXT_HELP
+        // direct: turning changes the value live, push just closes (or does nothing).
+        // not direct: turning adjusts a pending value; push commits (Set = and close,
+        // Apply = stay open); Back closes without committing.
+        virtual void describe_help(const MenuHelpContext &ctx, MenuHelpBuilder &help) override {
+            MenuItem::describe_help(ctx, help);
+
+            help.set_context("Set S&H rate");
+        }
+    #endif
+
 };
 
 
@@ -760,6 +805,26 @@ class ParameterOperationModeControl : public ParameterSlotControlMixins, public 
         return false;   // don't 'open' the menu item itself
     }
 
+    virtual bool button_right() override {
+        return action_opened();
+    }
+    virtual bool button_right_unopened() override {
+        return action_opened();
+    }
+
+    #if ENABLE_MENU_CONTEXT_HELP
+        // direct: turning changes the value live, push just closes (or does nothing).
+        // not direct: turning adjusts a pending value; push commits (Set = and close,
+        // Apply = stay open); Back closes without committing.
+        virtual void describe_help(const MenuHelpContext &ctx, MenuHelpBuilder &help) override {
+            MenuItem::describe_help(ctx, help);
+
+            help.set_context("Toggle + (sum), x (multiply)");
+            help.set(HELP_SELECT, "Toggle");
+            help.set(HELP_PUSH, "Toggle");
+        }
+    #endif
+
 };
 
 
@@ -779,6 +844,15 @@ public:
     bool knob_left() override;
     bool knob_right() override;
     bool button_select() override { return true; }
+
+    #if ENABLE_MENU_CONTEXT_HELP
+        virtual void describe_help(const MenuHelpContext &ctx, MenuHelpBuilder &help) override {
+            MenuItem::describe_help(ctx, help);
+
+            help.set_context("Reorder slots");
+        }
+    #endif
+
 };
 
 class ParameterModSlotRow : public ParameterSlotControlMixins, public SubMenuItemBarCustomProportions {
@@ -849,7 +923,7 @@ public:
         #endif
 
         // S&H mode (4th or 5th column, single-character indicator + popout overlay)
-        this->add(new ParameterModSlotSHControl("SH", parameter, slot_number));
+        this->add(new ParameterModSlotSHControl("Sample & Hold", parameter, slot_number));
     }
 
     void link_next(ParameterModSlotRow *next) {
