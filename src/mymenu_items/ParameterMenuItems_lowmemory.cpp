@@ -17,7 +17,7 @@ void create_low_memory_parameter_controls_actual() {
     // One row per modulation slot — separate top-level items for direct navigation
     for (uint_fast8_t i = 0; i < MAX_SLOT_CONNECTIONS; i++) {
         if (lowmemory_controls.slot_rows[i]==nullptr) {
-            char slot_label[8];
+            char slot_label[MAX_SLOT_LABEL_LENGTH];
             snprintf(slot_label, sizeof(slot_label), "Modulation Slot %i", i + 1);
             lowmemory_controls.slot_rows[i] = new ParameterModSlotRow(slot_label, &lowmemory_controls.parameter, i);
         }

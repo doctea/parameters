@@ -828,6 +828,12 @@ class ParameterOperationModeControl : public ParameterSlotControlMixins, public 
 };
 
 
+// Buffer size for a modulation slot row's label, e.g. "Modulation Slot 1" (the label is copied into
+// the menu item, so a stack buffer is fine).
+#ifndef MAX_SLOT_LABEL_LENGTH
+    #define MAX_SLOT_LABEL_LENGTH 24
+#endif
+
 class ParameterModSlotRow;
 
 class ParameterSlotReorderControl : public MenuItem {

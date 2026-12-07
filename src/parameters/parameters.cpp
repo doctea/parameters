@@ -60,7 +60,7 @@ FLASHMEM MenuItemList *FloatParameter::makeControls() {
     // One row per modulation slot — added as separate top-level items for direct navigation
     ParameterModSlotRow *previous_row = nullptr;
     for (uint_fast8_t i = 0; i < MAX_SLOT_CONNECTIONS; i++) {
-        char slot_label[8];
+        char slot_label[MAX_SLOT_LABEL_LENGTH];
         snprintf(slot_label, sizeof(slot_label), "Modulation Slot %i", i + 1);
         ParameterModSlotRow *row = new ParameterModSlotRow(slot_label, &this->self, i);
         if (previous_row != nullptr) previous_row->link_next(row);
