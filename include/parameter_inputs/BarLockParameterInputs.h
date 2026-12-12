@@ -142,7 +142,7 @@ class BarLockParameterInput : public AnalogParameterInputBase<float> {
                     "Phrase Bars",
                     "BarLockParameterInput",
                     &this->phrase_bars
-                ), SL_SCOPE_SCENE | SL_SCOPE_PROJECT);
+                ), SL_SCOPE_SCENE | SL_SCOPE_CLIP | SL_SCOPE_PROJECT);
             }
         #endif
 

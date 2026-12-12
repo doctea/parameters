@@ -1096,7 +1096,7 @@ class DataParameterBase : public FloatParameter {
                     &this->currentDataValue,
                     [=](DataType v) { this->updateValueFromData(v); },
                     [=]() -> DataType { return this->getCurrentDataValue(); }
-                ), SL_SCOPE_SCENE, false);
+                ), SL_SCOPE_SCENE | SL_SCOPE_CLIP, false);
 
                 this->register_setting(new LSaveableSetting<DataType>(
                     "range_minimum", 

@@ -312,7 +312,7 @@ class Weirdolope : public EnvelopeBase {
                     [=](float v) { this->setMix(v); },
                     [=]() -> float { return this->getMix(); }
                 ),
-                SL_SCOPE_SCENE  // allow mix to be saved at scene level, since it's more of a performance setting than a preference setting
+                SL_SCOPE_SCENE | SL_SCOPE_CLIP  // allow mix to be saved at scene level, since it's more of a performance setting than a preference setting
             );
         }
     #endif

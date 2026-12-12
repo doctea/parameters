@@ -226,7 +226,7 @@ class EnvelopeBase
                     &this->loop_mode,
                     [=](bool v) { this->set_loop(v); },
                     [=]() -> bool { return this->is_loop(); }
-                ), SL_SCOPE_SCENE
+                ), SL_SCOPE_SCENE | SL_SCOPE_CLIP
             );
             register_setting(new LSaveableSetting<bool>(
                 "Invert",
@@ -234,7 +234,7 @@ class EnvelopeBase
                 &this->invert,
                 [=](bool v) { this->set_invert(v); },
                 [=]() -> bool { return this->is_invert(); }
-                ), SL_SCOPE_SCENE
+                ), SL_SCOPE_SCENE | SL_SCOPE_CLIP
             );
 
             #ifdef ENABLE_PARAMETERS
@@ -495,7 +495,7 @@ class RegularEnvelope : public EnvelopeBase {
                     [=](void) -> float {
                         return this->get_attack();
                     }
-                ), SL_SCOPE_SCENE
+                ), SL_SCOPE_SCENE | SL_SCOPE_CLIP
             );
             register_setting(
                 new LSaveableSetting<float>(
@@ -508,7 +508,7 @@ class RegularEnvelope : public EnvelopeBase {
                     [=](void) -> float {
                         return this->get_hold();    
                     }
-                ), SL_SCOPE_SCENE
+                ), SL_SCOPE_SCENE | SL_SCOPE_CLIP
             );
             register_setting(
                 new LSaveableSetting<float>(
@@ -521,7 +521,7 @@ class RegularEnvelope : public EnvelopeBase {
                     [=](void) -> float {
                         return this->get_decay();
                     }
-                ), SL_SCOPE_SCENE
+                ), SL_SCOPE_SCENE | SL_SCOPE_CLIP
             );
             register_setting(
                 new LSaveableSetting<float>(
@@ -534,7 +534,7 @@ class RegularEnvelope : public EnvelopeBase {
                     [=](void) -> float {
                         return this->get_sustain();
                     }
-                ), SL_SCOPE_SCENE
+                ), SL_SCOPE_SCENE | SL_SCOPE_CLIP
             );
             register_setting(
                 new LSaveableSetting<float>(
@@ -547,7 +547,7 @@ class RegularEnvelope : public EnvelopeBase {
                     [=](void) -> float {
                         return this->get_release();
                     }
-                ), SL_SCOPE_SCENE
+                ), SL_SCOPE_SCENE | SL_SCOPE_CLIP
             );
             register_setting(
                 new LSaveableSetting<int8_t>(
@@ -560,7 +560,7 @@ class RegularEnvelope : public EnvelopeBase {
                     [=](void) -> int8_t {
                         return this->get_mod_hd();
                     }
-                ), SL_SCOPE_SCENE
+                ), SL_SCOPE_SCENE | SL_SCOPE_CLIP
             );
             register_setting(
                 new LSaveableSetting<int8_t>(
@@ -573,7 +573,7 @@ class RegularEnvelope : public EnvelopeBase {
                     [=](void) -> int8_t {
                         return this->get_mod_sr();
                     }
-                ), SL_SCOPE_SCENE
+                ), SL_SCOPE_SCENE | SL_SCOPE_CLIP
             );
             register_setting(
                 new LSaveableSetting<int8_t>(
@@ -586,7 +586,7 @@ class RegularEnvelope : public EnvelopeBase {
                     [=](void) -> int8_t {
                         return this->get_cc_value_sync_modifier();
                     }
-                ), SL_SCOPE_SCENE
+                ), SL_SCOPE_SCENE | SL_SCOPE_CLIP
             );
         }
     #endif

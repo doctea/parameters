@@ -305,7 +305,7 @@ class VirtualParameterInput : public AnalogParameterInputBase<float> {
                         &this->waveform_id,
                         [=](virtual_lfo_waveform_id value) -> void { this->set_waveform_id(value); },
                         [=](void) -> virtual_lfo_waveform_id { return this->waveform_id; }
-                    ), SL_SCOPE_SCENE | SL_SCOPE_PROJECT);
+                    ), SL_SCOPE_SCENE | SL_SCOPE_CLIP | SL_SCOPE_PROJECT);
                 }
 
                 if (this->is_free_source()) {
@@ -313,7 +313,7 @@ class VirtualParameterInput : public AnalogParameterInputBase<float> {
                             "Free Sine Divisor",
                             "VirtualParameterInput",
                             &this->free_sine_divisor
-                        ), SL_SCOPE_SCENE | SL_SCOPE_PROJECT);
+                        ), SL_SCOPE_SCENE | SL_SCOPE_CLIP | SL_SCOPE_PROJECT);
                 }
 
                 if (this->is_locked_source()) {
@@ -321,7 +321,7 @@ class VirtualParameterInput : public AnalogParameterInputBase<float> {
                             "Locked Period",
                             "VirtualParameterInput",
                             &this->locked_period
-                        ), SL_SCOPE_SCENE | SL_SCOPE_PROJECT);
+                        ), SL_SCOPE_SCENE | SL_SCOPE_CLIP | SL_SCOPE_PROJECT);
                 }
 
                 if (!this->is_rand_source()) {
@@ -329,14 +329,14 @@ class VirtualParameterInput : public AnalogParameterInputBase<float> {
                             "Locked Phase",
                             "VirtualParameterInput",
                             &this->locked_phase
-                        ), SL_SCOPE_SCENE | SL_SCOPE_PROJECT);
+                        ), SL_SCOPE_SCENE | SL_SCOPE_CLIP | SL_SCOPE_PROJECT);
                 }
 
                 register_setting(new VarSetting<uint32_t>(
                         "Sample&Hold Ticks",
                         "VirtualParameterInput",
                         &this->sh_ticks
-                    ), SL_SCOPE_SCENE | SL_SCOPE_PROJECT);
+                    ), SL_SCOPE_SCENE | SL_SCOPE_CLIP | SL_SCOPE_PROJECT);
 
             }
         #endif
