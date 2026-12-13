@@ -104,11 +104,24 @@ private:
         return YELLOW/2;
     }
 
-    void get_hint_label_for_index(int index, bool left_hint, char *out, size_t out_len) {
-        if (out_len==0)
-            return;
+    // "Group: Name" for the popup's rows, or just the name when there's no group (eg "None")
+    void get_row_label_for_index(int index, char *out, size_t out_len) {
+        if (out_len==0) return;
+
         const char *name = this->get_name_for_index(index);
-        snprintf(out, out_len, left_hint ? "< %s" : "%s >", name);
+        BaseParameterInput *input = this->get_parameter_for_index(index);
+        if (input==nullptr || input->group_name==nullptr || input->group_name[0]=='\0') {
+            snprintf(out, out_len, "%s", name);
+            return;
+        }
+        snprintf(out, out_len, "%s: %s", (const char*)input->group_name, name);
+    }
+
+    // colour for an unselected neighbour row in the popup
+    uint16_t get_dimmed_colour_for_index(int index) {
+        if (index==this->get_none_index())
+            return tft->halfbright_565(C_WHITE);
+        return tft->halfbright_565(this->get_colour_for_index(index));
     }
 
     int wrap_index(int index) {
@@ -261,64 +274,61 @@ private:
             return tft->getCursorY();
         }
 
-        // Takeover display: large, high-contrast, centered value with left/right hints.
+        // Takeover display: previous / current / next as a short list, each with a graph of its signal
         const int display_index = this->get_sanitised_index(this->selected_value_index);
         this->selected_value_index = display_index;
 
+        const int previous_index = this->wrap_index(display_index - 1);
+        const int next_index = this->wrap_index(display_index + 1);
+
+        char labels[3][MENU_C_MAX];
+        this->get_row_label_for_index(previous_index, labels[0], sizeof(labels[0]));
+        this->get_row_label_for_index(display_index, labels[1], sizeof(labels[1]));
+        this->get_row_label_for_index(next_index, labels[2], sizeof(labels[2]));
+
         const uint16_t value_colour = this->get_colour_for_index(display_index);
 
-        char group_txt[MENU_C_MAX];
-        const char *current_group = this->get_group_for_index(display_index);
-        if (current_group!=nullptr && strcmp(current_group, "None")!=0)
-            snprintf(group_txt, MENU_C_MAX, "%s", current_group);
-        else
-            snprintf(group_txt, MENU_C_MAX, "None");
-
-        const int left_index = this->wrap_index(display_index - 1);
-        const int right_index = this->wrap_index(display_index + 1);
-        char left_hint[MENU_C_MAX];
-        char right_hint[MENU_C_MAX];
-        this->get_hint_label_for_index(left_index, true, left_hint, sizeof(left_hint));
-        this->get_hint_label_for_index(right_index, false, right_hint, sizeof(right_hint));
-        const int none_index = this->get_none_index();
-        const uint16_t neutral_hint_colour = tft->halfbright_565(C_WHITE);
-        const uint16_t left_hint_colour = left_index==none_index
-            ? neutral_hint_colour
-            : tft->halfbright_565(this->get_colour_for_index(left_index));
-        const uint16_t right_hint_colour = right_index==none_index
-            ? neutral_hint_colour
-            : tft->halfbright_565(this->get_colour_for_index(right_index));
-
-        SelectorTakeoverOverlaySpec overlay;
+        SelectorCarouselOverlaySpec overlay;
         overlay.title = this->label;
-        overlay.subtitle = group_txt;
-        overlay.value = this->get_name_for_index(display_index);
-        overlay.left_hint = left_hint;
-        overlay.right_hint = right_hint;
         overlay.frame_colour = selected ? GREEN : C_WHITE;
-        overlay.value_fg = value_colour;
-        overlay.subtitle_fg = C_WHITE;
-        overlay.left_hint_fg = left_hint_colour;
-        overlay.right_hint_fg = right_hint_colour;
-        overlay.box_padding = 4;
-        overlay.min_box_h = 28;
+        overlay.current_frame_colour = value_colour;
+        overlay.labels[1] = labels[1];
+        overlay.label_fg[1] = value_colour;
 
-        overlay.has_extra = true;
-        overlay.extra_height = 32;
-        overlay.draw_extra_fn = [](void *userdata, DisplayTranslator *tft, int x, int y, int max_width, int max_height) {
-            // draw a little representation of the CV input signal if this ParameterInput supports it
+        // with only one choice there are no neighbours; with two, previous and next are the same one
+        if (next_index != display_index) {
+            overlay.labels[2] = labels[2];
+            overlay.label_fg[2] = this->get_dimmed_colour_for_index(next_index);
+        }
+        if (previous_index != display_index && previous_index != next_index) {
+            overlay.labels[0] = labels[0];
+            overlay.label_fg[0] = this->get_dimmed_colour_for_index(previous_index);
+        }
+
+        overlay.draw_preview_fn = [](
+            void *userdata,
+            DisplayTranslator *tft,
+            int offset,
+            int x,
+            int y,
+            int width,
+            int height,
+            bool dimmed
+        ) {
+            // draw a little representation of the input's signal, if this ParameterInput supports it
             auto *self = static_cast<ParameterInputSelectorControl<TargetClass>*>(userdata);
-            BaseParameterInput *input = self->get_parameter_for_index(self->selected_value_index);
-            if (input!=nullptr) {
-                ParameterInputDisplay *display = input->parameter_input_display;
-                if (display!=nullptr) {
-                    display->draw_graph(x, y, max_width, max_height);
-                }
-            }
-        };
-        overlay.draw_extra_userdata = this;
+            const int index = self->wrap_index(self->selected_value_index + offset);
+            BaseParameterInput *input = self->get_parameter_for_index(index);
+            if (input==nullptr) return;
 
-        return menu_draw_selector_takeover_overlay(tft, pos, overlay);
+            ParameterInputDisplay *display = input->parameter_input_display;
+            if (display==nullptr) return;
+
+            display->draw_graph(x, y, width, height, dimmed);
+        };
+        overlay.draw_preview_userdata = this;
+
+        return menu_draw_selector_carousel_overlay(tft, pos, overlay);
     }
 
     virtual int renderValue(bool selected, bool opened, uint16_t max_character_width) override {

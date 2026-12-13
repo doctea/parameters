@@ -176,19 +176,35 @@ class ParameterInputDisplay : public MenuItem
             return draw_graph(pos.x, pos.y, graph_width, graph_height);
         }
         
-        virtual int draw_graph(int pos_x, int pos_y, int graph_width, int graph_height) {
+        // dimmed: draw everything a step darker, eg for previews of unselected items
+        virtual int draw_graph(int pos_x, int pos_y, int graph_width, int graph_height, bool dimmed = false) {
             // switch back to colour-on-black for actual display
             colours(false, parameter_input->colour, BLACK);
 
             if (this->halfbright_colour==0)
                 this->halfbright_colour = tft->halfbright_565(this->default_fg);
 
+            uint16_t past_colour = parameter_input->colour;
+            uint16_t future_colour = halfbright_colour;
+            uint16_t zero_line_colour = halfbright_colour;
+            if (dimmed) {
+                past_colour = tft->halfbright_565(past_colour);
+                future_colour = tft->halfbright_565(future_colour);
+                zero_line_colour = tft->halfbright_565(zero_line_colour);
+            }
+
             const int_fast16_t base_row = pos_y;
             const uint16_t screen_width = graph_width;
 
             // draw a halfbright line at the "zero" position
             int_fast16_t zero_position_y = parameter_input->input_type==BIPOLAR ? graph_height/2 : graph_height;
-            tft->drawLine(pos_x, base_row + zero_position_y, pos_x + graph_width, base_row + zero_position_y, halfbright_colour);
+            tft->drawLine(
+                pos_x,
+                base_row + zero_position_y,
+                pos_x + graph_width,
+                base_row + zero_position_y,
+                zero_line_colour
+            );
 
             // current pixel position within the phrase, for past/future colour split
             // const uint32_t current_pixel = ((uint32_t)(ticks % TICKS_PER_PHRASE) * screen_width) / TICKS_PER_PHRASE;
@@ -201,7 +217,7 @@ class ParameterInputDisplay : public MenuItem
                 uint32_t buffer_index;
                 if (memory_size == screen_width) {
                     // Buffer is screen-width: one slot per pixel, no scaling needed
-                    buffer_index = screen_x;                   
+                    buffer_index = screen_x - pos_x;
                 } else {
                     // Buffer is not screen-width: need to scale pixel column to buffer index
                     buffer_index = (uint32_t)((screen_x - pos_x) * translation_multiplier);
@@ -209,9 +225,10 @@ class ParameterInputDisplay : public MenuItem
                 const float value = decode_memory_log(logged[buffer_index]);
 
                 const int_fast16_t y = graph_height - (int_fast16_t)(value * graph_height);
-                if (screen_x != 0) {
+                // the first column has no previous point to join from
+                if (screen_x != pos_x) {
                     //uint16_t colour = screen_x < current_pixel ? parameter_input->colour : halfbright_colour;
-                    uint16_t colour = buffer_index < current_buffer_index ? parameter_input->colour : halfbright_colour;
+                    uint16_t colour = buffer_index < current_buffer_index ? past_colour : future_colour;
                     tft->drawLine(screen_x-1, base_row + last_y, screen_x, base_row + y, colour);
                 }
                 last_y = y;
