@@ -283,3 +283,19 @@ class LowMemoryEmbedMenuItem : public MenuItem {
 // re-uses the same actual controls, inserting a dummy LowMemorySwitcherMenuItem or LowMemroryEmbedMenuItem so that the correct item is pointed at
 void create_low_memory_parameter_controls(const char *label, ParameterList *parameters, int_fast16_t default_fg = C_WHITE);
 void create_low_memory_parameter_controls(const char *label, FloatParameter *parameters, int_fast16_t default_fg = C_WHITE);
+
+// The shared controls (one "Amounts and range" item and one row per modulation slot) are created
+// once and added to every page that edits parameters this way; the switcher on each page points
+// them at that page's selected parameter when it's drawn.
+
+// Creates the shared controls on first call; safe to call again. Doesn't add them to any menu.
+void ensure_shared_lowmemory_controls();
+
+// Adds a parameter selector, its switcher and the shared controls to a page's own item list, for
+// pages built as a MenuItemList rather than straight into the menu (e.g. a behaviour's page).
+void add_lowmemory_parameter_controls(
+    MenuItemList *items,
+    const char *selector_label,
+    ParameterList *parameters,
+    int_fast16_t default_fg = C_WHITE
+);

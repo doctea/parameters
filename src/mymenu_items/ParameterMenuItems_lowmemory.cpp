@@ -8,21 +8,45 @@
 lowmemory_controls_t lowmemory_controls;
 
 
-void create_low_memory_parameter_controls_actual() {
+void ensure_shared_lowmemory_controls() {
     // Value|Min|Max|Output top row
-    if (lowmemory_controls.parameter_amount_controls==nullptr)
+    if (lowmemory_controls.parameter_amount_controls == nullptr)
         lowmemory_controls.parameter_amount_controls = new ParameterMenuItem("Amounts and range", &lowmemory_controls.parameter, false);
-    menu->add(lowmemory_controls.parameter_amount_controls);
 
     // One row per modulation slot — separate top-level items for direct navigation
     for (uint_fast8_t i = 0; i < MAX_SLOT_CONNECTIONS; i++) {
-        if (lowmemory_controls.slot_rows[i]==nullptr) {
+        if (lowmemory_controls.slot_rows[i] == nullptr) {
             char slot_label[MAX_SLOT_LABEL_LENGTH];
-            snprintf(slot_label, sizeof(slot_label), "Modulation Slot %i", i + 1);
+            snprintf(slot_label, sizeof(slot_label), "Modulation Slot %i", (int)(i + 1));
             lowmemory_controls.slot_rows[i] = new ParameterModSlotRow(slot_label, &lowmemory_controls.parameter, i);
         }
-        if (i > 0) lowmemory_controls.slot_rows[i - 1]->link_next(lowmemory_controls.slot_rows[i]);
+        if (i > 0)
+            lowmemory_controls.slot_rows[i - 1]->link_next(lowmemory_controls.slot_rows[i]);
+    }
+}
+
+void create_low_memory_parameter_controls_actual() {
+    ensure_shared_lowmemory_controls();
+    menu->add(lowmemory_controls.parameter_amount_controls);
+    for (uint_fast8_t i = 0; i < MAX_SLOT_CONNECTIONS; i++) {
         menu->add(lowmemory_controls.slot_rows[i]);
+    }
+}
+
+void add_lowmemory_parameter_controls(
+    MenuItemList *items,
+    const char *selector_label,
+    ParameterList *parameters,
+    int_fast16_t default_fg
+) {
+    ensure_shared_lowmemory_controls();
+
+    ParameterMenuItemSelector *selector = new ParameterMenuItemSelector(selector_label, parameters);
+    items->add(selector);
+    items->add(new LowMemorySwitcherMenuItem((char *)"", parameters, selector, default_fg));
+    items->add(lowmemory_controls.parameter_amount_controls);
+    for (uint_fast8_t i = 0; i < MAX_SLOT_CONNECTIONS; i++) {
+        items->add(lowmemory_controls.slot_rows[i]);
     }
 }
 
