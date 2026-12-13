@@ -641,14 +641,25 @@ public:
             tft->setTextSize(2);
             tft->print("~");
         } else {
-            // On: 'H' at textsize 1, then 2-char mode abbrev at textsize 0 below
+            // On: 'H', with the 2-char mode abbrev below it.
+            // Placed by hand with wrap off: println() at the screen's right edge wrapped
+            // the abbrev onto an extra line, which made the whole row taller.
             const int16_t start_x = tft->getCursorX();
-            tft->setTextSize(1);
-            tft->println("H");
-            tft->setCursor(start_x, tft->getCursorY());
+            const int16_t start_y = tft->getCursorY();
+            const bool previous_wrap = tft->isTextWrap();
+            tft->setTextWrap(false);
+
             tft->setTextSize(0);
+            tft->print("H");
+            const int16_t after_h_x = tft->getCursorX();
+
+            tft->setCursor(start_x, start_y + menu_text_pixel_height(tft, 0));
             colours(selected, col, BLACK);
-            tft->println(get_sh_mode_short_label(m));
+            tft->print(get_sh_mode_short_label(m));
+
+            tft->setTextWrap(previous_wrap);
+            // leave the cursor where the '~' would, so both states take the same height in the row
+            tft->setCursor(after_h_x, start_y);
         }
         return tft->getCursorY();
     }
@@ -681,8 +692,17 @@ public:
         overlay.title      = "S&H";
         overlay.subtitle   = src_name;
         overlay.value      = overlay_value_buf;
-        overlay.left_hint  = "<";
-        overlay.right_hint = ">";
+        // same wrap-around order as knob_left() / knob_right()
+        const SHMode previous_mode = (SHMode)((int(m) + int(SH_MODE_COUNT) - 1) % int(SH_MODE_COUNT));
+        const SHMode next_mode = (SHMode)((int(m) + 1) % int(SH_MODE_COUNT));
+        char left_hint[MENU_C_MAX];
+        char right_hint[MENU_C_MAX];
+        snprintf(left_hint, sizeof(left_hint), "< %s", get_sh_mode_label(previous_mode));
+        snprintf(right_hint, sizeof(right_hint), "%s >", get_sh_mode_label(next_mode));
+        overlay.left_hint  = left_hint;
+        overlay.right_hint = right_hint;
+        overlay.left_hint_fg  = tft->halfbright_565(C_WHITE);
+        overlay.right_hint_fg = tft->halfbright_565(C_WHITE);
         overlay.frame_colour = (m != SH_OFF) ? get_colour() : C_WHITE;
         overlay.value_fg   = C_WHITE;
 
