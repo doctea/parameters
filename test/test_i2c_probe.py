@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parent.parent
 source = r'''
 #include <cassert>
 #include <cstring>

@@ -18,7 +18,7 @@ def extract_body(text, signature):
 
 
 def main():
-    root = Path(__file__).resolve().parent
+    root = Path(__file__).resolve().parent.parent
     cv = (root / "include" / "parameters" / "CVOutputParameter.h").read_text()
     parameter = (root / "include" / "parameters" / "Parameter.h").read_text()
     feedback = (root / "include" / "mymenu_items" / "CVOutputFeedbackCalibControls.h").read_text()

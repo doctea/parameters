@@ -3,8 +3,8 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-const header = fs.readFileSync(path.join(__dirname, 'include/parameters/Parameter.h'), 'utf8');
-const implementation = fs.readFileSync(path.join(__dirname, 'src/parameters/parameters.cpp'), 'utf8');
+const header = fs.readFileSync(path.join(__dirname, '..', 'include/parameters/Parameter.h'), 'utf8');
+const implementation = fs.readFileSync(path.join(__dirname, '..', 'src/parameters/parameters.cpp'), 'utf8');
 const extract = (text, expression) => {
     const match = text.match(expression);
     if (!match) throw new Error(`Could not find ${expression}`);
@@ -14,18 +14,18 @@ const slotConfig = extract(header, /#ifndef MAX_SLOT_CONNECTIONS\s+#define MAX_S
 const connection = extract(header, /struct ParameterToInputConnection \{[\s\S]*?\n\};/);
 const reset = extract(header, /virtual void reset_mappings\(\) \{[\s\S]*?\n    \}/);
 const evaluation = extract(implementation, /bool FloatParameter::is_modulation_slot_active\(int slot\) \{[\s\S]*?(?=    \/\/ Called on every clock tick)/);
-const persistence = extract(fs.readFileSync(path.join(__dirname, 'src/parameters/Parameter.cpp'), 'utf8'),
+const persistence = extract(fs.readFileSync(path.join(__dirname, '..', 'src/parameters/Parameter.cpp'), 'utf8'),
     /class ModulationSlotsSaveableSetting : public SaveableSettingBase \{[\s\S]*?\n    \};/);
-const reorder = extract(fs.readFileSync(path.join(__dirname, 'src/parameters/Parameter.cpp'), 'utf8'),
+const reorder = extract(fs.readFileSync(path.join(__dirname, '..', 'src/parameters/Parameter.cpp'), 'utf8'),
     /bool FloatParameter::swap_slots\(int from, int to\) \{[\s\S]*?\n\}/) + '\n' +
-    extract(fs.readFileSync(path.join(__dirname, 'src/parameters/Parameter.cpp'), 'utf8'),
+    extract(fs.readFileSync(path.join(__dirname, '..', 'src/parameters/Parameter.cpp'), 'utf8'),
         /bool FloatParameter::move_slot\(int from, int to\) \{[\s\S]*?\n\}/);
-const graph = extract(fs.readFileSync(path.join(__dirname, 'include/mymenu_items/ParameterMenuItems.h'), 'utf8'),
+const graph = extract(fs.readFileSync(path.join(__dirname, '..', 'include/mymenu_items/ParameterMenuItems.h'), 'utf8'),
     /class ParameterOutputMenuItem : public ParameterValueMenuItem \{[\s\S]*?\n\};/);
-const mixerHeader = fs.readFileSync(path.join(__dirname, 'include/parameter_inputs/MixerParameterInput.h'), 'utf8');
+const mixerHeader = fs.readFileSync(path.join(__dirname, '..', 'include/parameter_inputs/MixerParameterInput.h'), 'utf8');
 const mixerCopy = extract(mixerHeader, /bool copy_from\(const VirtualMixerParameterInput \*source\) \{[\s\S]*?\n        \}/);
 const mixerPresets = extract(mixerHeader, /bool preset_path\(int preset,[\s\S]*?bool load_preset\(int preset\) \{[\s\S]*?\n            \}/);
-const selector = extract(fs.readFileSync(path.join(__dirname, 'include/mymenu_items/ParameterInputMenuItems.h'), 'utf8'),
+const selector = extract(fs.readFileSync(path.join(__dirname, '..', 'include/mymenu_items/ParameterInputMenuItems.h'), 'utf8'),
     /class ParameterSlotInputSelectorControl : public ParameterInputSelectorControl<FloatParameter> \{[\s\S]*?\n\};/);
 const source = `
 #include <cassert>
