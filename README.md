@@ -6,7 +6,7 @@ other parameters. Each parameter mixes up to three inputs (or `MAX_SLOT_CONNECTI
 its own amount (−100%…+100%) and polarity mode.
 
 Runs on Teensy 4.x and RP2040/RP2350, including the Music Thing Workshop System Computer card.
-Used by [Nexus6](https://github.com/doctea/usb_midi_clocker), [Microlidian](https://github.com/doctea/Microlidian)
+Used by [Penfield](https://github.com/doctea/usb_midi_clocker), [Microlidian](https://github.com/doctea/Microlidian)
 and [Compulidian](https://github.com/doctea/Compulidian). If you use [mymenu](https://github.com/doctea/mymenu),
 it also gives you the menu pages for editing and viewing all of this.
 
@@ -77,7 +77,7 @@ void loop() {
 ```
 
 LFOs follow midihelpers' musical clock (`ticks`). The full example fakes a 120 BPM clock so it
-runs on its own. It has been built and run on the desktop (against the Nexus6 desktop-sim shim)
+runs on its own. It has been built and run on the desktop (against the desktop-sim shim from Penfield)
 but not yet on hardware.
 
 ## Installing
