@@ -1,0 +1,24 @@
+name: Host tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: CV output mapping and calibration
+        run: python test/test_cvoutput.py
+      - name: I2C probe
+        run: python test/test_i2c_probe.py
+      - name: Modulation slots, mixers and selectors
+        run: node test/test_modslot_count.js
+      # test/test_modslot_modes.py is left out until its model is updated to match the code.

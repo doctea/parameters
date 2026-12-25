@@ -1,3 +1,5 @@
 .vscode/*
 *.patch
 __offcuts
+
+__pycache__/

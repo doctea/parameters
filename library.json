@@ -1,10 +1,25 @@
-{ 
+{
 	"name": "parameters",
 	"version": "0.5.5",
-	"dependencies": { "foundling": "*" },
+	"description": "A modulation matrix for Arduino music devices: map CV, LFOs, envelopes and MIDI CC onto any value, CV output or MIDI CC, with calibration, menus and save/load.",
+	"keywords": ["modulation", "cv", "eurorack", "lfo", "midi", "adc", "dac", "teensy", "rp2040"],
+	"authors": [{ "name": "Tristan Rowley", "url": "https://github.com/doctea" }],
 	"repository":
 	{
 		"type": "git",
 		"url": "https://github.com/doctea/parameters.git"
+	},
+	"homepage": "https://github.com/doctea/parameters",
+	"frameworks": ["arduino"],
+	"platforms": ["teensy", "raspberrypi"],
+	"dependencies": {
+		"foundling": "https://github.com/doctea/foundling",
+		"midihelpers": "https://github.com/doctea/midihelpers",
+		"Functional-Vlpp": "https://github.com/doctea/Functional-Vlpp",
+		"vortigont/LinkedList": "*",
+		"hideakitai/ArxTypeTraits": "*"
+	},
+	"export": {
+		"exclude": ["test", "docs", ".github"]
 	}
 }
