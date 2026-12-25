@@ -1,0 +1,68 @@
+# Status, TODO and development notes
+
+Moved from the README. Some items may be out of date.
+
+## Current status (older notes)
+
+## Currently working
+- Teensy 4.1 and RP2040 (Pico/XIAO)
+- 3x analogue inputs using the i2c [Pimoroni +/-24v ADC breakout](https://coolcomponents.co.uk/products/ads1015-24v-adc-breakout) and [Rob Tillaart's ADS1X15 library](https://github.com/RobTillaart/ADS1X15)
+  - Multiple ADCDevices also works (so getting 6x inputs using two Pimoroni boards on different i2c addresses is possible)
+- MenuItems for [mymenu](https://github.com/doctea/mymenu) that allow changing Parameter values and ParameterInput-Parameter mappings
+  - graph of modulation amount/history
+  - configurable ParameterInput slots per Parameter
+  - change how much each selected ParameterInput affects the Parameter, from -100% to +100%
+  - switch between bipolar/unipolar ranges on per-ParameterInput level, for both input and output
+- Incoming MIDI CC as a modulation source
+- Convert incoming analogue level to frequency in 1v/oct fashion, and output of corresponding MIDI note (with [midihelpers](https://github.com/doctea/midihelpers))
+- Simple LFO/random source types (VirtualParameterInputs)
+
+## Probably working, but untested
+- Analogue inputs for other boards via [Rob Tillaart's ADS1X15 library](https://github.com/RobTillaart/ADS1X15)
+  - *todo*: write a class in 'devices' to set this up, based on *include/devices/ADCPimoroni24v.h*
+
+## Probably not currently working / untested
+- Arduino
+- analogRead()-based inputs on Arduino analog pins
+- Gate inputs
+
+## Todo
+
+- *todo*: implement corrected voltage calculation based on https://github.com/pimoroni/ads1015-python/blob/9ae775bc0a4a148771ef1d36a98adb76cc6cf54e/library/ads1015/__init__.py#L375
+- ~~Make the usual analogRead()-based classes work again~~ think done, just needs testing?
+- ~~Make the GateInput classes work again, to trigger on/offs~~ think done, just needs testing?
+- ~~Move the MIDICCParameter and MIDICCProxiedParameter stuff out of [usb_midi_clocker](https://github.com/doctea/usb_midi_clocker) into this library~~
+- Provide scaling logic for eg opamp-scaled inputs
+- Make envor2 and talkie use this library
+  - Hmm, adapted envor2 to use this, but doesn't work; suspect requires too much memory for the Nano to handle?
+- Docs/examples how to use the library in a project from scratch
+- ~~Provide a manager class that encapsulates all the annoying stuff like setting up and checking the values (currently need to add code to do this in your app, see sidenhancy and usb_midi_clocker for examples)~~
+- Back port so it can be used by [sidenhancy](https://github.com/doctea/sidenhancy) again
+- Inputs from non-voltage sources, eg network, ~~MIDI~~, ~~LFOs~~
+- Better handling of how calibration is saved + loaded, ie more rigorously defined slots
+- ~~Allow to de-select (ie set to None) from a ParameterInputSelectorControl~~
+
+
+----
+
+## Development notes - saveloadlib implementation
+
+- Root
+  - System settings
+    - MIDI settings
+    - Calibration settings
+  - Clock settings
+    - BPM?
+    - Clock source?
+    - Time signature?
+  - Sequencers
+    - EuclidianSequencer
+      - EuclidianPatterns
+      - Own settings
+    - OtherSequencer
+      - TuringMachine pattern(s)
+      - Own settings
+  - OutputProcessor
+    - Quantisation/scale/key settings
+    - OutputNodes
+  - ParameterInputs (managed by ParameterManager)

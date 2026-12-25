@@ -1,32 +1,118 @@
-This work is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+# parameters
 
-# Eurorack Teensy/Arduino parameters library
+A modulation matrix for Arduino-platform music devices. Wrap anything you want to control as a
+**Parameter**, then modulate it from **inputs** such as CV, LFOs, envelopes, MIDI CC and
+other parameters. Each parameter mixes up to three inputs (or `MAX_SLOT_CONNECTIONS`), each with
+its own amount (−100%…+100%) and polarity mode.
 
-Work-in-progress, classes designed for handling Eurorack inputs in Arduino platform projects and mapping values to object-setter functions.
+Runs on Teensy 4.x and RP2040/RP2350, including the Music Thing Workshop System Computer card.
+Used by [Nexus6](https://github.com/doctea/usb_midi_clocker), [Microlidian](https://github.com/doctea/Microlidian)
+and [Compulidian](https://github.com/doctea/Compulidian). If you use [mymenu](https://github.com/doctea/mymenu),
+it also gives you the menu pages for editing and viewing all of this.
 
-Based on code extracted from my [envor2](https://github.com/doctea/envor2) and [talkie](https://github.com/doctea/talkie) projects, currently used by ~~[sidenhancy](https://github.com/doctea/sidenhancy) and~~ [usb_midi_clocker](https://github.com/doctea/usb_midi_clocker) and [Microlidian](https://github.com/Microlidian).
+> **Status:** in active use in the projects above. APIs still change between versions; pin a
+> version (tag) in your `platformio.ini`.
 
-## Classes and structure
+## How it fits together
 
-- ADCDevices set up a hardware ADC device (eg ADS1x15 library + Pimoroni +/-24v board), possibly with multiple channels
-- VoltageSources read from the ADCDevice, represents one channel of the device
-- ParameterInputs fetches values from VoltageSources (so in theory can have multiple ParameterInputs feeding from the same VoltageSource)
-  - if a ParameterInput supports_pitch then it can also generate a note corresponding to the 1v/oct value for the voltage
-- Parameters fetch values from ParameterInputs (three slots by default, configurable at build time)
-  - Amount % modulation for each connected ParameterInput is mixed together
-  - Result is sent to target objects (eg MIDI output, envelope, variable, etc)
-- ParameterMenuItem is a way to interact directly with that Parameter value.
-  - asks the Parameter how to render the value, how to increment/decrement, etc..
-  - select from available ParameterInputs, and set Amount % modulation
-  - ParameterInputDisplay is a graphical display of input
+```
+ADC device ──▶ Voltage source ──▶ Parameter input ──┐
+ (ADS1015,      (one channel,      (CV, LFO, MIDI    ├─▶ Parameter ──▶ your setter / CV out / MIDI CC
+  Pico ADC)      calibrated)        CC, envelope…)  ─┘   (mixes inputs per slot)
+```
 
-## Options
+`ParameterManager` owns the lists of devices, voltage sources, inputs and parameters, updates
+them each loop, and handles calibration, MIDI learn and save/load.
 
-Build flags:
+## What's in it
 
-- -DPARAMETER_INPUTS_USE_CALLBACKS to use callbacks for parameter input value changes in ParameterInputDisplay, instead of polling from menu
-- -DDISABLE_PARAMETER_INPUT_SELECTORS to disable parameter input selectors on the 'heavyweight' parameter controls
-- `-DMAX_SLOT_CONNECTIONS=4` to use four modulation slots instead of three. Set this globally for every translation unit because it changes the parameter object layout.
+| Area | Classes | Notes |
+|---|---|---|
+| **ADC hardware** | `ADCPimoroni24v`, `ADS24vVoltageSource`, `ADSVoltageSource`, `ArduinoPinVoltageSource`, `ComputerCardVoltageSource` | Pimoroni ±24V ADS1015 breakout (several boards on different addresses work), plain analog pins, Workshop System Computer inputs. Per-channel calibration with a guided wizard in the menus. |
+| **Inputs** | `VoltageParameterInput` | CV, with optional 1V/oct pitch detection |
+| | `FreeVirtualParameterInput`, `LockedVirtualParameterInput`, `RandomVirtualParameterInput` | LFOs (sine, triangle, saw, square) that run free or lock to the clock, plus sample & hold and random |
+| | `BarLockParameterInput` | Tempo- and bar-aligned shapes (ramps over bars or phrases and similar) |
+| | `VirtualMixerParameterInput` | Mixes other inputs into one, with eight shared presets on SD/LittleFS |
+| | `MIDICCParameterInput`, `MIDIPitchBendParameterInput` | Incoming MIDI as modulation, with MIDI learn |
+| | `EnvelopeParameterInput` | An envelope's output as an input (`ENABLE_ENVELOPES_AS_PARAMETER_INPUTS`) |
+| | `GateInput`, `ThresholdToggleParameterInput`, `DigitalParameterInput` | Gates and on/off thresholds |
+| **Parameters** | `LDataParameter<T>` | Calls your setter/getter lambdas: the easiest way to modulate any variable |
+| | `DataParameter<Target, T>` | Calls a member function on an object |
+| | `MIDICCParameter`, `MIDICCProxyParameter` | Sends the modulated value as MIDI CC |
+| | `CVOutputParameter` | Drives a DAC8574 channel as a calibrated CV output (±5V or 0–10V), with automatic feedback calibration, pitch, pitch bend and park modes |
+| | `FrequencyParameter`, `ToggleParameter`, `ProxyParameter`, `FunctionParameter` | Pitch, booleans, and parameters that stand in for others |
+| **Envelopes** | `RegularEnvelope`, `Weirdolope` | ADSR-style and one-knob envelopes, with a graph menu item (`ENABLE_ENVELOPES`) |
+| **Menus** | `mymenu_items/*` | Parameter and input pages, modulation-slot editors, input graphs, calibration and oscillator tuning pages (`ENABLE_SCREEN`) |
+| **Tools** | `I2CProbe` | Finds and checks the expected I2C devices at boot |
+
+## Quick example
+
+From [`examples/cv_and_lfo_to_setter`](examples/cv_and_lfo_to_setter):
+
+```cpp
+ParameterManager *parameter_manager = new ParameterManager();
+float cutoff = 0.0f;
+
+void setup() {
+    parameter_manager->init();
+
+    VoltageSourceBase *pot = parameter_manager->addVoltageSource(
+        new ArduinoPinVoltageSource(0, A0, 0.0f, 3.3f));
+    BaseParameterInput *cv  = parameter_manager->addInput(
+        new VoltageParameterInput((char*)"A", "CV", pot, 0.005f, UNIPOLAR));
+    BaseParameterInput *lfo = parameter_manager->addInput(
+        new FreeVirtualParameterInput((char*)"LFO", "Virtual", 200.0f, VIRTUAL_LFO_WAVE_SINE));
+
+    FloatParameter *p = parameter_manager->addParameter(
+        new LDataParameter<float>("Cutoff",
+            [](float v) { cutoff = v; }, []() { return cutoff; }, 0.0f, 100.0f));
+
+    p->connect_input(cv, 1.0f);      // full CV
+    p->connect_input(lfo, 0.25f);    // plus a quarter of the LFO
+}
+
+void loop() {
+    parameter_manager->throttled_update_cv_input__all();
+}
+```
+
+LFOs follow midihelpers' musical clock (`ticks`). The full example fakes a 120 BPM clock so it
+runs on its own.
+
+## Installing
+
+```ini
+lib_deps =
+    https://github.com/doctea/foundling
+    https://github.com/doctea/midihelpers
+    https://github.com/doctea/parameters
+    https://github.com/doctea/Functional-Vlpp      ; patched fork required
+    vortigont/LinkedList
+    hideakitai/ArxTypeTraits
+    ; as needed:
+    robtillaart/ADS1X15                             ; Pimoroni / ADS1x15 inputs
+    https://github.com/doctea/mymenu                ; ENABLE_SCREEN
+    https://github.com/doctea/saveloadlib           ; ENABLE_STORAGE
+```
+
+CV output also needs a DAC8574 driver library.
+
+## Build flags
+
+| Flag | Effect |
+|---|---|
+| `ENABLE_CV_INPUT` | Voltage sources and CV inputs. Needed for any voltage source, including analog pins. Projects using the Pimoroni board set it to the board's I2C address (e.g. `0x49`). |
+| `ENABLE_CV_OUTPUT` | CV output calibration and oscillator tuning pages in `ParameterManager`'s menus |
+| `LOAD_CALIBRATION_ON_BOOT` | `CVOutputParameter` tries to load its calibration when it's constructed (which only works if storage is already up) |
+| `ENABLE_SCREEN` | mymenu pages and widgets |
+| `ENABLE_STORAGE` | Save/load of mappings, slots, mixers and calibration via saveloadlib (with `ENABLE_SD` or `ENABLE_LITTLEFS` for files) |
+| `ENABLE_PARAMETERS_MIDI_LEARN` | MIDI learn for parameter slots |
+| `ENABLE_ENVELOPES`, `ENABLE_ENVELOPES_AS_PARAMETER_INPUTS` | Envelopes, and using them as inputs |
+| `MAX_SLOT_CONNECTIONS` | Modulation slots per parameter (default 3). Set it for every translation unit, because it changes the object layout. |
+| `TIME_BETWEEN_CV_INPUT_UPDATES` | Milliseconds between updates in `throttled_update_cv_input__all()` (default 5) |
+| `FAST_VOLTAGE_READS` | One ADC reading per update instead of averaging three |
+| `PARAMETER_INPUTS_USE_CALLBACKS` | Input displays are updated by callbacks, not polled by the menu |
+| `MOD_SLOT_FANCY_SYMBOLS`, `MOD_SLOT_*_LABEL` | How slot modes are labelled in menus |
 
 ## Mixer controls and presets
 
@@ -34,7 +120,7 @@ Select the output value to toggle its history graph. The slot `#` control moves 
 
 With `ENABLE_STORAGE` and `ENABLE_SD` or `ENABLE_LITTLEFS`, mixers share eight presets at `mixer_presets/preset0.txt` through `preset7.txt`. An asterisk marks an existing preset. The mixer page also offers confirmed load, save, and copy-from-mixer actions. Override `MIXER_PRESET_DIRECTORY` and `MIXER_PRESET_PATH_FORMAT` together to change the location.
 
-Run `node test_modslot_count.js` for focused host checks.
+Run `node test/test_modslot_count.js` for focused host checks.
 
 ## CV output voltage ranges
 
@@ -62,7 +148,7 @@ base, and leaves slot modulation connected. Park cannot alter a MIDI-disabled
 or calibration-locked output. Disabling Park clears an idle base to zero and
 also returns it to zero on subsequent matching Note Offs.
 
-Run `python3 test_cvoutput.py` with Python 3 and g++ available for host regression
+Run `python3 test/test_cvoutput.py` with Python 3 and g++ available for host regression
 checks of the production conversion and calibration methods.
 
 ## Modulation Slot Modes
@@ -110,67 +196,24 @@ Practical implications:
 - Increasing source value should increase output for all three modes when amount is positive.
 - Negative amount inverts direction in all modes.
 
-# Current status
+## Tests
 
-## Currently working
-- Teensy 4.1 and RP2040 (Pico/XIAO)
-- 3x analogue inputs using the i2c [Pimoroni +/-24v ADC breakout](https://coolcomponents.co.uk/products/ads1015-24v-adc-breakout) and [Rob Tillaart's ADS1X15 library](https://github.com/RobTillaart/ADS1X15)
-  - Multiple ADCDevices also works (so getting 6x inputs using two Pimoroni boards on different i2c addresses is possible)
-- MenuItems for [mymenu](https://github.com/doctea/mymenu) that allow changing Parameter values and ParameterInput-Parameter mappings
-  - graph of modulation amount/history
-  - configurable ParameterInput slots per Parameter
-  - change how much each selected ParameterInput affects the Parameter, from -100% to +100%
-  - switch between bipolar/unipolar ranges on per-ParameterInput level, for both input and output
-- Incoming MIDI CC as a modulation source
-- Convert incoming analogue level to frequency in 1v/oct fashion, and output of corresponding MIDI note (with [midihelpers](https://github.com/doctea/midihelpers))
-- Simple LFO/random source types (VirtualParameterInputs)
+Host tests compile parts of the library with g++ and check them:
 
-## Probably working, but untested
-- Analogue inputs for other boards via [Rob Tillaart's ADS1X15 library](https://github.com/RobTillaart/ADS1X15)
-  - *todo*: write a class in 'devices' to set this up, based on *include/devices/ADCPimoroni24v.h*
+```sh
+python3 test/test_cvoutput.py      # CV output mapping and calibration
+python3 test/test_i2c_probe.py     # I2C probe table
+node test/test_modslot_count.js    # modulation slots, mixers, presets, selectors
+```
 
-## Probably not currently working / untested
-- Arduino
-- analogRead()-based inputs on Arduino analog pins
-- Gate inputs
+`test/test_modslot_modes.py` is a Python model of the slot modes. It currently fails its bipolar
+assertion and needs updating to match the code.
 
-## Todo
+## More
 
-- *todo*: implement corrected voltage calculation based on https://github.com/pimoroni/ads1015-python/blob/9ae775bc0a4a148771ef1d36a98adb76cc6cf54e/library/ads1015/__init__.py#L375
-- ~~Make the usual analogRead()-based classes work again~~ think done, just needs testing?
-- ~~Make the GateInput classes work again, to trigger on/offs~~ think done, just needs testing?
-- ~~Move the MIDICCParameter and MIDICCProxiedParameter stuff out of [usb_midi_clocker](https://github.com/doctea/usb_midi_clocker) into this library~~
-- Provide scaling logic for eg opamp-scaled inputs
-- Make envor2 and talkie use this library
-  - Hmm, adapted envor2 to use this, but doesn't work; suspect requires too much memory for the Nano to handle?
-- Docs/examples how to use the library in a project from scratch
-- ~~Provide a manager class that encapsulates all the annoying stuff like setting up and checking the values (currently need to add code to do this in your app, see sidenhancy and usb_midi_clocker for examples)~~
-- Back port so it can be used by [sidenhancy](https://github.com/doctea/sidenhancy) again
-- Inputs from non-voltage sources, eg network, ~~MIDI~~, ~~LFOs~~
-- Better handling of how calibration is saved + loaded, ie more rigorously defined slots
-- ~~Allow to de-select (ie set to None) from a ParameterInputSelectorControl~~
+- [docs/TODO.md](docs/TODO.md): older status notes, TODO list and development notes
 
+## Licence
 
-----
-
-## Development notes - saveloadlib implementation
-
-- Root
-  - System settings
-    - MIDI settings
-    - Calibration settings
-  - Clock settings
-    - BPM?
-    - Clock source?
-    - Time signature?
-  - Sequencers
-    - EuclidianSequencer
-      - EuclidianPatterns
-      - Own settings
-    - OtherSequencer
-      - TuringMachine pattern(s)
-      - Own settings
-  - OutputProcessor
-    - Quantisation/scale/key settings
-    - OutputNodes
-  - ParameterInputs (managed by ParameterManager)
+The previous README said [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). No
+`LICENSE` file has been added yet.
