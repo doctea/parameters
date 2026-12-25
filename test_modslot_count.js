@@ -51,12 +51,22 @@ struct BaseParameterInput {
 const char *get_sh_mode_save_string(SHMode mode) { return mode == SH_ON ? "on" : "off"; }
 SHMode get_sh_mode_from_save_string(const char *mode) { return strcmp(mode, "on") == 0 ? SH_ON : SH_OFF; }
 #define SL_MAX_LINE 512
+struct SL_SnapshotValue { unsigned char *bytes = nullptr; size_t capacity = 0; size_t size = 0; };
+struct SL_PreparedValue { unsigned char *bytes; size_t capacity; size_t size = 0; };
 struct SaveableSettingBase {
     char linebuf[SL_MAX_LINE];
     void set_label(const char *) {}
     void set_category(const char *) {}
     virtual const char *get_line() = 0;
     virtual bool parse_key_value(const char *, const char *) = 0;
+    // snapshot interface (saveloadlib >= 0.1.9), so ModulationSlotsSaveableSetting's overrides compile
+    virtual size_t snapshot_size() const { return 0; }
+    virtual bool capture_snapshot(SL_SnapshotValue &) { return false; }
+    virtual bool snapshot_matches(const SL_SnapshotValue &) const { return false; }
+    virtual bool snapshot_text(const SL_SnapshotValue &, char *, size_t) const { return false; }
+    virtual bool snapshot_from_text(const char *, SL_SnapshotValue &) const { return false; }
+    virtual bool prepare_snapshot_value(const SL_SnapshotValue &, SL_PreparedValue &) { return false; }
+    virtual void commit_snapshot_value(const SL_PreparedValue &) {}
 };
 ${slotConfig}
 ${connection}
