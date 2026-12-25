@@ -77,7 +77,8 @@ void loop() {
 ```
 
 LFOs follow midihelpers' musical clock (`ticks`). The full example fakes a 120 BPM clock so it
-runs on its own.
+runs on its own. It has been built and run on the desktop (against the Nexus6 desktop-sim shim)
+but not yet on hardware.
 
 ## Installing
 
