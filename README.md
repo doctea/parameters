@@ -216,5 +216,9 @@ assertion and needs updating to match the code.
 
 ## Licence
 
-The previous README said [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). No
-`LICENSE` file has been added yet.
+Copyright (c) Tristan Rowley.
+
+Licensed under the [Mozilla Public License 2.0](LICENSE). In short: you can use this library in
+any project, open or closed, commercial or not. If you distribute a modified version of this
+library's own files (for example in firmware for a product you sell), you must make those modified
+files available under the same licence. Your own code that uses the library stays yours.

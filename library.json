@@ -9,6 +9,7 @@
 		"type": "git",
 		"url": "https://github.com/doctea/parameters.git"
 	},
+	"license": "MPL-2.0",
 	"homepage": "https://github.com/doctea/parameters",
 	"frameworks": ["arduino"],
 	"platforms": ["teensy", "raspberrypi"],
