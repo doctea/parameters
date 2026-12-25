@@ -219,6 +219,50 @@ bool FloatParameter::move_slot(int from, int to) {
             }
             return true;
         }
+
+        // Snapshots (Nexus6 Session scenes): the value is the same text as the saved line, after
+        // "modslots=", so a snapshot reads and writes exactly like a file does.
+        const char* current_value_text() const {
+            const char* line = const_cast<ModulationSlotsSaveableSetting*>(this)->get_line();
+            const char* equals = strchr(line, '=');
+            if (equals == nullptr) return line;
+            return equals + 1;
+        }
+        size_t snapshot_size() const override {
+            return strlen(current_value_text()) + 1;
+        }
+        bool capture_snapshot(SL_SnapshotValue& snapshot) override {
+            return snapshot_from_text(current_value_text(), snapshot);
+        }
+        bool snapshot_matches(const SL_SnapshotValue& snapshot) const override {
+            if (!snapshot.bytes || !snapshot.size || snapshot.bytes[snapshot.size - 1] != '\0') return false;
+            return strcmp(current_value_text(), reinterpret_cast<const char*>(snapshot.bytes)) == 0;
+        }
+        bool snapshot_text(const SL_SnapshotValue& snapshot, char* output, size_t output_size) const override {
+            if (!snapshot.bytes || !snapshot.size || snapshot.bytes[snapshot.size - 1] != '\0'
+                || !output || !output_size) return false;
+            snprintf(output, output_size, "modslots=%s", reinterpret_cast<const char*>(snapshot.bytes));
+            return true;
+        }
+        bool snapshot_from_text(const char* value, SL_SnapshotValue& snapshot) const override {
+            if (!value || !snapshot.bytes) return false;
+            const size_t length = strlen(value);
+            if (length + 1 > snapshot.capacity) return false;
+            memcpy(snapshot.bytes, value, length + 1);
+            snapshot.size = length + 1;
+            return true;
+        }
+        bool prepare_snapshot_value(const SL_SnapshotValue& snapshot, SL_PreparedValue& prepared) override {
+            if (!snapshot.bytes || !snapshot.size || snapshot.bytes[snapshot.size - 1] != '\0'
+                || snapshot.size > prepared.capacity) return false;
+            memcpy(prepared.bytes, snapshot.bytes, snapshot.size);
+            prepared.size = snapshot.size;
+            return true;
+        }
+        void commit_snapshot_value(const SL_PreparedValue& prepared) override {
+            if (!prepared.bytes || !prepared.size || prepared.bytes[prepared.size - 1] != '\0') return;
+            parse_key_value("modslots", reinterpret_cast<const char*>(prepared.bytes));
+        }
     };
 
     void FloatParameter::setup_saveable_settings() {
