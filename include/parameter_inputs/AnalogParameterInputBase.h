@@ -12,8 +12,8 @@ class AnalogParameterInputBase : public ParameterInput {
     DataType lastValue = 0;
     DataType currentValue = 0;
 
-    DataType min_input_value = -1.0d;
-    DataType max_input_value = 1.0d;
+    DataType min_input_value = -1.0;
+    DataType max_input_value = 1.0;
 
     #ifdef PARAMETER_INPUTS_USE_CALLBACKS
       using Callback = void (*)(float);
