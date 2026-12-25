@@ -31,7 +31,7 @@
 #include "shared_debug.h"
 #include "parameters/Parameter.h"
 
-#include "Clock.h"
+#include "clock.h"
 
 extern unsigned long effective_TIME_BETWEEN_UPDATES;
 
