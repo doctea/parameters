@@ -208,6 +208,7 @@ class FloatParameter : public BaseParameter {
         float eff_slew = get_effective_slew_rate_normal();
         if (!slew_enabled || eff_slew >= 1.0f) {
             last_slewed_value = normal;
+            slewing = false;    // in case slew was turned off part-way through one
             return normal;
         }
         uint32_t delta = millis() - last_slewed_at;

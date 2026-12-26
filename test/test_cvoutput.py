@@ -38,6 +38,7 @@ def main():
         "virtual void set_output_locked(",
         "virtual void setTargetValueFromData(",
         "virtual void process_pending(",
+        "virtual float get_effective_slew_rate_normal(",
         "virtual void sendNoteOn(",
         "virtual void sendNoteOff(",
         "void set_midi_notes_enabled(",
@@ -125,6 +126,8 @@ struct CVOutputParameter {
     uint16_t calibrated_lowest_value = 8, calibrated_highest_value = 65023;
     bool inverted = false, debug = false, calibration_mode = false;
     bool midi_notes_enabled = true, park_enabled = true, note_is_active = false, gate_is_on = false;
+    bool slew_only_legato = false, note_is_legato = false;
+    float effective_slew_rate_normal = 1.0f;
     int8_t current_pitch_note = NOTE_OFF;
     float omni_pitch_bend_semitones = 0, channel_pitch_bend_semitones = 0;
     DataType currentDataValue = 0;
@@ -312,8 +315,31 @@ void check_midi_isolation() {
     output.sendNoteOff(36, 0, 1);
     assert(output.current == 0);
 }
+void check_legato_slew() {
+    DAC8574 dac;
+    CVOutputParameter<> output;
+    output.target = &dac;
+    output.effective_slew_rate_normal = 0.25f;
+    output.sendNoteOn(36, 100, 1);
+    assert(output.get_effective_slew_rate_normal() == 0.25f); // by default every note slews
+    output.sendNoteOff(36, 0, 1);
+
+    output.slew_only_legato = true;
+    output.sendNoteOn(36, 100, 1);
+    assert(output.get_effective_slew_rate_normal() == 1.0f);
+    output.sendNoteOn(48, 100, 1); // new note before the old one ends: slew, and hold the gate
+    assert(output.get_effective_slew_rate_normal() == 0.25f);
+    output.sendNoteOff(36, 0, 1);
+    assert(output.get_effective_slew_rate_normal() == 0.25f);
+    assert(output.current_pitch_note == 48 && output.gate.active);
+    output.sendNoteOff(48, 0, 1);
+    assert(!output.gate.active);
+    output.sendNoteOn(36, 100, 1);
+    assert(output.get_effective_slew_rate_normal() == 1.0f);
+}
 int main() {
     check_midi_isolation();
+    check_legato_slew();
     for (bool inverted : {false, true}) {
         check_range(0, 10, inverted);
         check_range(-5, 5, inverted);
