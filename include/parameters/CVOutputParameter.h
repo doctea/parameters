@@ -97,7 +97,16 @@ class CVOutputParameter : virtual public DataParameter<TargetClass,DataType>, vi
         // get_slewed_value() uses this via get_effective_slew_rate_normal() override.
         // Base (user-set) value is stored in slew_base_normal[] in DeviceBehaviour_CVOutput.
         float effective_slew_rate_normal = 1.0f;
-        virtual float get_effective_slew_rate_normal() override { return effective_slew_rate_normal; }
+        virtual float get_effective_slew_rate_normal() override {
+            if (this->slew_only_legato && !this->note_is_legato)
+                return 1.0f;    // jump straight there
+            return effective_slew_rate_normal;
+        }
+
+        // When on, slew only applies to a note that starts while another is still held (like a 303's
+        // slide); separate notes jump to pitch. Off by default: slew applies to every change.
+        bool slew_only_legato = false;
+        bool note_is_legato = false;    // the latest note started while another was held
 
         virtual DataType getCurrentDataValue() override {
             return midi_notes_enabled ? this->currentDataValue : (DataType)0;
@@ -531,6 +540,7 @@ class CVOutputParameter : virtual public DataParameter<TargetClass,DataType>, vi
             if (!midi_notes_enabled || calibration_mode || !is_valid_note(pitch))
                 return;
 
+            this->note_is_legato = this->note_is_active;
             this->current_pitch_note = pitch;
             this->note_is_active = true;
             float voltage_for_pitch = get_voltage_for_pitch(pitch);
