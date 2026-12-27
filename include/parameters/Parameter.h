@@ -211,6 +211,9 @@ class FloatParameter : public BaseParameter {
             slewing = false;    // in case slew was turned off part-way through one
             return normal;
         }
+        // a new slew starts from now: counting the time since the last one would jump part of the way at once
+        if (!slewing)
+            last_slewed_at = millis();
         uint32_t delta = millis() - last_slewed_at;
         last_slewed_at = millis();
         if (delta > 50) delta = 50;  // cap delta to prevent huge slew steps after idle gaps between notes // TODO: check if this is actually necessary
