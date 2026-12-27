@@ -4,8 +4,7 @@
 
 #include "ParameterTypes.h"
 
-#include <Arduino.h>
-#include <String>
+#include <Arduino.h>     // String (not <String>: on Windows that finds the standard <string>)
 
 #include "ads.h"
 #include "debug.h"

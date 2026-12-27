@@ -11,7 +11,7 @@ void FloatParameter::set_slot_input(byte slot, char parameter_input_name) {
     );
 }*/
 
-#include <String>
+#include <Arduino.h>     // String (not <String>: on Windows that finds the standard <string>)
 
 #include "parameters/Parameter.h"
 #include "ParameterManager.h"
