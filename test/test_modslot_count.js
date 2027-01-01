@@ -27,6 +27,8 @@ const mixerCopy = extract(mixerHeader, /bool copy_from\(const VirtualMixerParame
 const mixerPresets = extract(mixerHeader, /bool preset_path\(int preset,[\s\S]*?bool load_preset\(int preset\) \{[\s\S]*?\n            \}/);
 const selector = extract(fs.readFileSync(path.join(__dirname, '..', 'include/mymenu_items/ParameterInputMenuItems.h'), 'utf8'),
     /class ParameterSlotInputSelectorControl : public ParameterInputSelectorControl<FloatParameter> \{[\s\S]*?\n\};/);
+const midiNormals = extract(fs.readFileSync(path.join(__dirname, '..', 'include/parameter_inputs/MIDIParameterInput.h'), 'utf8'),
+    /virtual float get_normal_value_unipolar\(\) override \{\s+return \(float\)this->currentValue\/127[\s\S]*?constrain[\s\S]*?\n        \}/);
 const source = `
 #include <cassert>
 #include <cmath>
@@ -34,6 +36,7 @@ const source = `
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
 using byte = uint8_t;
 using std::abs;
 #define F(value) value
@@ -45,8 +48,13 @@ enum { MOD_SLOT_BI_NATIVE, MOD_SLOT_UNI_RAW, MOD_SLOT_UNI_CENTERED };
 enum SHMode { SH_OFF, SH_ON };
 struct BaseParameterInput {
     const char *name = "Group:One";
-    float get_normal_value_unipolar() { return 0.75f; }
-    float get_normal_value_bipolar() { return 0.5f; }
+    virtual float get_normal_value_unipolar() { return 0.75f; }
+    virtual float get_normal_value_bipolar() { return 0.5f; }
+};
+#define constrain(value, low, high) ((value) < (low) ? (low) : ((value) > (high) ? (high) : (value)))
+struct MIDIInput : BaseParameterInput {
+    int currentValue = 0;
+    ${midiNormals}
 };
 const char *get_sh_mode_save_string(SHMode mode) { return mode == SH_ON ? "on" : "off"; }
 SHMode get_sh_mode_from_save_string(const char *mode) { return strcmp(mode, "on") == 0 ? SH_ON : SH_OFF; }
@@ -98,7 +106,40 @@ struct ParameterManager {
 ParameterManager *parameter_manager = &manager;
 ${reorder}
 ${persistence}
+static bool near(float a, float b) { return std::fabs(a - b) < 0.00001f; }
+// What each slot mode adds, from a MIDI controller at its lowest, centre and highest values.
+static void check_slot_modes() {
+    FloatParameter parameter;
+    MIDIInput input;
+    auto &slot = parameter.connections[0];
+    slot.parameter_input = &input;
+    auto modulation = [&](int mode, int cc, float amount) {
+        slot.polar_mode = mode; slot.amount = amount; input.currentValue = cc;
+        return parameter.get_modulation_value();
+    };
+    // U+ only ever adds, up to the whole range
+    assert(near(modulation(MOD_SLOT_UNI_RAW, 0, 1), 0) && near(modulation(MOD_SLOT_UNI_RAW, 127, 1), 1));
+    // B+- and U+- go half the range each way at amount 1, and the whole range at amount 2
+    for (int mode : {MOD_SLOT_BI_NATIVE, MOD_SLOT_UNI_CENTERED}) {
+        assert(near(modulation(mode, 0, 1), -0.5f) && near(modulation(mode, 127, 1), 0.5f));
+        assert(near(modulation(mode, 0, 2), -1) && near(modulation(mode, 127, 2), 1));
+    }
+    assert(near(modulation(MOD_SLOT_BI_NATIVE, 64, 1), 0));
+    for (int mode : {MOD_SLOT_BI_NATIVE, MOD_SLOT_UNI_RAW, MOD_SLOT_UNI_CENTERED}) {
+        // a higher CC gives more modulation, and a negative amount turns that round
+        assert(modulation(mode, 0, 1) < modulation(mode, 64, 1) && modulation(mode, 64, 1) < modulation(mode, 127, 1));
+        assert(near(modulation(mode, 127, -0.7f), -modulation(mode, 127, 0.7f)));
+    }
+    ModulationSlotsSaveableSetting setting(&parameter);
+    auto loaded_mode = [&](const char *value) { assert(setting.parse_key_value("modslots", value)); return (int)slot.polar_mode; };
+    assert(loaded_mode("Group:One,1,bi_native") == MOD_SLOT_BI_NATIVE && loaded_mode("Group:One,1,bipolar") == MOD_SLOT_BI_NATIVE);
+    assert(loaded_mode("Group:One,1,uni_centered") == MOD_SLOT_UNI_CENTERED);
+    assert(loaded_mode("Group:One,1,uni_raw") == MOD_SLOT_UNI_RAW && loaded_mode("Group:One,1,bipolar") == MOD_SLOT_BI_NATIVE);
+    assert(loaded_mode("Group:One,1,unipolar") == MOD_SLOT_UNI_RAW && loaded_mode("Group:One,1,bipolar") == MOD_SLOT_BI_NATIVE);
+    assert(loaded_mode("Group:One,1,unknown_mode") == MOD_SLOT_UNI_RAW);
+}
 int main() {
+    check_slot_modes();
     FloatParameter parameter;
     BaseParameterInput input;
     const int last = MAX_SLOT_CONNECTIONS - 1;
@@ -360,7 +401,7 @@ try {
         const result = spawnSync(binary, [], { stdio: 'inherit' });
         if (result.error || result.status !== 0) throw result.error || new Error('Slot count test failed');
     }
-    console.log('Three- and four-slot modulation, persistence, and reordering checks passed.');
+    console.log('Three- and four-slot modulation, slot mode, persistence, and reordering checks passed.');
     fs.writeFileSync(sourcePath, graphSource);
     const graphCompile = spawnSync(process.env.CXX || 'g++', ['-std=c++11', sourcePath, '-o', binary], { stdio: 'inherit' });
     if (graphCompile.error || graphCompile.status !== 0) throw graphCompile.error || new Error('Graph compilation failed');

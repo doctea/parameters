@@ -21,4 +21,3 @@ jobs:
         run: python test/test_i2c_probe.py
       - name: Modulation slots, mixers and selectors
         run: node test/test_modslot_count.js
-      # test/test_modslot_modes.py is left out until its model is updated to match the code.

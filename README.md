@@ -172,15 +172,14 @@ All slot outputs are calculated in normal space and then constrained to paramete
 Per-slot source normalization:
 
 - `U+` (`MOD_SLOT_UNI_RAW`): `nml = source_unipolar` in `[0..1]`
-- `U+-` (`MOD_SLOT_UNI_CENTERED`): `nml = -1 + 2*source_unipolar` in `[-1..1]`
-- `B+-` (`MOD_SLOT_BI_NATIVE`): `nml = source_bipolar` in `[-1..1]`
+- `U+-` (`MOD_SLOT_UNI_CENTERED`): `nml = (-1 + 2*source_unipolar) * 0.5` in `[-0.5..0.5]`
+- `B+-` (`MOD_SLOT_BI_NATIVE`): `nml = source_bipolar * 0.5` in `[-0.5..0.5]`
 
 Per-slot depth:
 
 - Raw slot modulation value is `nml * amount`
-- For `B+-` and `U+-`, adaptive headroom scaling is applied:
-  - positive movement scaled by `(max - base)`
-  - negative movement scaled by `(base - min)`
+- `B+-` and `U+-` move the output by up to half the range each way at amount 100%, wherever the base
+  is. Use amount 200% to sweep the whole range from a base at one end of it.
 - For `U+`, slot value remains one-sided (`0..+amount`) in normal space.
 
 Resulting behavior (single active slot):
@@ -203,11 +202,8 @@ Host tests compile parts of the library with g++ and check them:
 ```sh
 python3 test/test_cvoutput.py      # CV output mapping and calibration
 python3 test/test_i2c_probe.py     # I2C probe table
-node test/test_modslot_count.js    # modulation slots, mixers, presets, selectors
+node test/test_modslot_count.js    # modulation slots and modes, mixers, presets, selectors
 ```
-
-`test/test_modslot_modes.py` is a Python model of the slot modes. It currently fails its bipolar
-assertion and needs updating to match the code.
 
 ## More
 
