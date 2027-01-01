@@ -5,6 +5,7 @@
 
 #include "../voltage_sources/VoltageSource.h"
 
+#include "module_rng.h"
 #include "bpm.h"
 #include "midi_helpers.h"
 
@@ -61,6 +62,11 @@ class VirtualParameterInput : public AnalogParameterInputBase<float> {
         uint32_t sh_ticks = 0;
         float last_sample = 0;
         uint32_t last_sample_tick = 0;
+
+        // this input's own random source, for Rand. Values depend on the song position, not on how
+        // often the input is read, so the same seed gives the same modulation every time.
+        ModuleRng rng;
+        virtual void reseed(uint32_t seed) { this->rng.reseed(seed); }
 
         // Phase accumulator (NCO): advances per-tick so that changing free_sine_divisor
         // mid-run causes no phase jump for FREE mode.  For LOCKED modes the accumulator
@@ -189,9 +195,10 @@ class VirtualParameterInput : public AnalogParameterInputBase<float> {
                 const float frac = fmodf(phase_acc + locked_phase, 1.0f);
 
                 if (this->is_rand_source()) {
+                    const uint32_t position = sh_ticks > 0 ? ticks / sh_ticks : ticks;
                     last_sample = input_type == BIPOLAR
-                        ? (float)random(-1000, 1000) / 1000.0f
-                        : (float)random(0, 1000) / 1000.0f;
+                        ? (float)this->rng.range_at(position, -1000, 1000) / 1000.0f
+                        : (float)this->rng.range_at(position, 0, 1000) / 1000.0f;
                 } else {
                     switch (this->waveform_id) {
                         case VIRTUAL_LFO_WAVE_SINE:
@@ -330,6 +337,16 @@ class VirtualParameterInput : public AnalogParameterInputBase<float> {
                             "VirtualParameterInput",
                             &this->locked_phase
                         ), SL_SCOPE_SCENE | SL_SCOPE_CLIP | SL_SCOPE_PROJECT);
+                }
+
+                if (this->is_rand_source()) {
+                    register_setting(new LSaveableSetting<uint32_t>(
+                        "Seed",
+                        "VirtualParameterInput",
+                        nullptr,
+                        [=](uint32_t value) -> void { this->rng.load_seed(value); },
+                        [=]() -> uint32_t { return this->rng.get_seed(); }
+                    ), SL_SCOPE_SCENE | SL_SCOPE_CLIP | SL_SCOPE_PROJECT);
                 }
 
                 register_setting(new VarSetting<uint32_t>(

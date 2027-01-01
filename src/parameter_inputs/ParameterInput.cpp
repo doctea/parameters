@@ -186,6 +186,14 @@ barlock_option_t barlock_options[BARLOCK_NUM_MODES] = {
                 sh_control->set_available_values(sh_period_options);
             }
             submenu->add(sh_control);
+
+            // same range as the Euclidean seed
+            submenu->add(new LambdaNumberControl<int>(
+                "Seed",
+                [=] (int v) -> void { this->reseed((uint32_t)v); },
+                [=] (void) -> int { return (int)this->rng.get_seed(); },
+                nullptr, 0, 16384, true, false
+            ));
         }
 
         return submenu;
