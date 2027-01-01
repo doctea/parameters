@@ -2,8 +2,7 @@
 
 #include "Arduino.h"
 
-#include <LinkedList.h>
-
+#include "GenericList.h"
 #include "menu.h"
 #include "colours.h"
 
@@ -253,8 +252,6 @@ class LowMemorySwitcherMenuItem : public MenuItem {
 // "dummy" invisible control that allows re-use of single instance of editor controls for a single parameter
 class LowMemoryEmbedMenuItem : public MenuItem {
     public:
-    //LinkedList<FloatParameter*> *parameters = nullptr;
-    //ParameterMenuItemSelector *parameter_selector = nullptr;
     FloatParameter *parameter = nullptr;
 
     LowMemoryEmbedMenuItem(char *label, FloatParameter *parameter, int_fast16_t default_fg) 

@@ -7,8 +7,6 @@
 
 #include "../parameter_inputs/ParameterInput.h"
 
-#include <LinkedList.h>
-
 #include "bpm.h"    // because we need to know the current ticks
 
 #ifndef CALLOC_FUNC

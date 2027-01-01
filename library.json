@@ -17,7 +17,6 @@
 		"foundling": "https://github.com/doctea/foundling",
 		"midihelpers": "https://github.com/doctea/midihelpers",
 		"Functional-Vlpp": "https://github.com/doctea/Functional-Vlpp",
-		"vortigont/LinkedList": "*",
 		"hideakitai/ArxTypeTraits": "*"
 	},
 	"export": {

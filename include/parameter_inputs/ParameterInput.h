@@ -9,8 +9,6 @@
 #include "ads.h"
 #include "debug.h"
 
-#include "LinkedList.h"
-
 #ifdef ENABLE_SCREEN
   #include "menu.h"
   #include "submenuitem_bar.h"
@@ -173,9 +171,9 @@ class BaseParameterInput
     #endif
 
     #ifdef PARAMETER_INPUTS_USE_CALLBACKS
-      LinkedList<ParameterInputCallbackReceiver*> *callback_receivers = nullptr;
+      GenericList<ParameterInputCallbackReceiver*> *callback_receivers = nullptr;
       virtual void add_parameter_input_callback_receiver(ParameterInputCallbackReceiver *receiver) {
-        if (!this->callback_receivers) this->callback_receivers = new LinkedList<ParameterInputCallbackReceiver*>();
+        if (!this->callback_receivers) this->callback_receivers = new GenericList<ParameterInputCallbackReceiver*>();
         this->callback_receivers->add(receiver);
       }
       float last_value;
@@ -183,7 +181,8 @@ class BaseParameterInput
         if (!this->callback_receivers) return;
         // if (currentValue==last_value)
         //   return;
-        for (auto* receiver : *this->callback_receivers) {
+        for (size_t i = 0; i < this->callback_receivers->size(); i++) {
+          auto* receiver = this->callback_receivers->get(i);
           receiver->receive_value_update(currentValue);
         }
       }

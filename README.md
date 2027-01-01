@@ -88,7 +88,6 @@ lib_deps =
     https://github.com/doctea/midihelpers
     https://github.com/doctea/parameters
     https://github.com/doctea/Functional-Vlpp      ; patched fork required
-    vortigont/LinkedList
     hideakitai/ArxTypeTraits
     ; as needed:
     robtillaart/ADS1X15                             ; Pimoroni / ADS1x15 inputs

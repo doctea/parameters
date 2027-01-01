@@ -5,8 +5,7 @@
 // Each Parameter has a few modulation slots; each slot mixes one input in by an amount (-1..+1).
 //
 // Hardware: any Arduino-framework board. Put 0-3.3V on A0 (a pot between 3V3 and GND will do).
-// Libraries: foundling, midihelpers, parameters, Functional-Vlpp (doctea fork), LinkedList,
-//            ArxTypeTraits.
+// Libraries: foundling, midihelpers, parameters, Functional-Vlpp (doctea fork), ArxTypeTraits.
 // Build flags: -DENABLE_CV_INPUT (needed for any voltage source, including analog pins).
 
 #include <Arduino.h>

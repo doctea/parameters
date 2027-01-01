@@ -403,7 +403,6 @@ class CVOutputParameter : virtual public DataParameter<TargetClass,DataType>, vi
             }
         #endif
 
-        //FLASHMEM virtual LinkedList<MenuItem *> *makeControls() override;
         #ifdef ENABLE_SCREEN
         FLASHMEM
         virtual MenuItemList *addCustomTypeControls(MenuItemList *controls) override { 

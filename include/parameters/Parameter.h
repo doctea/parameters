@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GenericList.h"
+
 #ifndef MODULATION_THRESHOLD
     //#define MODULATION_THRESHOLD 0.02
     #define MODULATION_THRESHOLD 0.01
@@ -36,8 +38,6 @@
 #endif
 
 #include "debug.h"
-
-#include <LinkedList.h>
 
 #include "calibration.h"
 
@@ -123,7 +123,7 @@ class BaseParameter
 
         virtual void process_pending() {}
 
-        virtual void save_pattern_add_lines(LinkedList<String> *lines) {}
+        virtual void save_pattern_add_lines(GenericList<String> *lines) {}
 
         virtual void load_calibration() {}  // todo: the only reason this is here is because of CVOutputParameter at the moment; should probably be moved to ICalibratable and work out a way to do this better
         virtual bool needs_calibration() {

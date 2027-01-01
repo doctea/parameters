@@ -1,14 +1,13 @@
 #pragma once
 
 #include "Arduino.h"
+#include "GenericList.h"
 
 #include "menu.h"
 #include "colours.h"
 
 #include "../parameter_inputs/ParameterInput.h"
 #include "../parameter_inputs/VoltageParameterInput.h"
-
-#include <LinkedList.h>
 
 #include "bpm.h"    // because we need to know the current ticks
 
@@ -17,7 +16,7 @@
 class ParameterInputCombinedDisplay : public MenuItem {
     public:
         //ParameterInputDisplay *displays[3] = { nullptr, nullptr, nullptr };
-        LinkedList<ParameterInputDisplay*> *displays = new LinkedList<ParameterInputDisplay*>();    // TODO: can probably save a bit of RAM and CPU by changing this to an array or a MenuItemList
+        GenericList<ParameterInputDisplay*> *displays = new GenericList<ParameterInputDisplay*>();    // TODO: can probably save a bit of RAM and CPU by changing this to an array or a MenuItemList
 
         int graph_height = 50;
 

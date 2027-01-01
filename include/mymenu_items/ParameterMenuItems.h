@@ -9,7 +9,6 @@
 
 #include "../parameters/Parameter.h"
 
-#include <LinkedList.h>
 #include <new>
 
 // direct control over a Parameter Value from menu

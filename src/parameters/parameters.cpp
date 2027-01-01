@@ -30,12 +30,6 @@ FLASHMEM MenuItem *FloatParameter::makeControl() {
     return menuitem;
 }
 
-/*FLASHMEM LinkedList<MenuItem *> *FloatParameter::makeControls() {
-    // dummy version for debugging/testing
-    LinkedList<MenuItem *> *controls = new LinkedList<MenuItem *>();
-    return controls;
-}*/
-
 FLASHMEM MenuItemList *FloatParameter::makeControls() {
     Debug_printf(F("FloatParameter#makeControls for %s - is_modulatable is %s\n"), this->label, this->is_modulatable() ? "true" : "false");
 

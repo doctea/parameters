@@ -398,7 +398,6 @@ class ParameterManager
             FLASHMEM SubMenuItem *getModulatableParameterSubMenuItems(Menu *menu, const char *submenu_label, ParameterList *parameters) {
                 char label[MAX_LABEL_LENGTH];
                 snprintf(label, MAX_LABEL_LENGTH, "Parameters for %s", submenu_label);
-                //LinkedList<DataParameter*> *parameters = behaviour_craftsynth->get_parameters();
                 SubMenuItem *submenu = new SubMenuItem(label);
                 for (auto* param : *parameters) {
                     if (param->is_modulatable()) {

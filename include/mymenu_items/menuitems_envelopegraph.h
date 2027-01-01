@@ -8,8 +8,6 @@
 
 //#include "../outputs/envelopes.h"
 
-#include <LinkedList.h>
-
 #ifndef PARAMETER_INPUT_GRAPH_HEIGHT
     #define PARAMETER_INPUT_GRAPH_HEIGHT 50
 #endif

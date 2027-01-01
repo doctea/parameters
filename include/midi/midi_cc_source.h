@@ -1,6 +1,7 @@
 #pragma once
 
-#include "LinkedList.h"
+#include "GenericList.h"
+
 #include "parameter_inputs/MIDIParameterInput.h"
 
 #include "ParameterManager.h"
@@ -13,7 +14,7 @@ extern ParameterManager *parameter_manager;
 class MIDI_CC_Source {
     public:
     
-    LinkedList<MIDIParameterInputBase*> *parameter_inputs = new LinkedList<MIDIParameterInputBase*> ();
+    GenericList<MIDIParameterInputBase*> *parameter_inputs = new GenericList<MIDIParameterInputBase*> ();
 
     // call this when you receive a CC change from your device to update the appropriate attached ParameterInput(s)
     void update_parameter_inputs_cc(uint8_t number, uint8_t value, uint8_t channel) {

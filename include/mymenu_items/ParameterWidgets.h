@@ -7,8 +7,6 @@
 
 #include "../parameters/Parameter.h"
 
-#include <LinkedList.h>
-
 #include <menuitems_widget.h>
 
 class ParameterWidget : public MenuItems_Widget {

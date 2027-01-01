@@ -13,10 +13,7 @@
 #define ENV_MAX_DECAY     (PPQN*2) //48 // maximum decay stage length
 #define ENV_MAX_RELEASE   (PPQN*4) //96 // maximum release stage length
 
-//#if defined(ENABLE_SCREEN) // also need this for parameters support, so need a way to tell if that should be activated here
-// #include <LinkedList.h>
 #include "parameter_list.h"
-//#endif
 
 #ifdef ENABLE_SCREEN
     class Menu;
